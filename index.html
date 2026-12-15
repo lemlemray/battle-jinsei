@@ -661,6 +661,7 @@ function checkTimeouts(s,now,rng){
 }
 function publicState(s,viewer){
   var c=JSON.parse(JSON.stringify(s));
+  c.log=c.log.slice(-8);
   if(c.battle)c.battle.choices=[null,null];
   var other=1-viewer;
   c.players[other].cards=c.players[other].cards.map(function(){return "?";});
@@ -689,7 +690,7 @@ var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 var mode=null;            // 'host' | 'guest' | 'cpu'
 var myIndex=0, state=null, myName="あなた";
-var clients=[], roomCode="", myId="u"+Math.random().toString(36).slice(2,9);
+var clients=[], ntfyES=null, roomCode="", myId="u"+Math.random().toString(36).slice(2,9);
 var guestId=null, guestName="", started=false;
 var lastSeen=0, pingTimer=null, tickTimer=null, cpuBusy=false, pending=false;
 var lastBannerSeq=0, lastDiceSeq=0, lastRollSeq=0, myBattlePick=null, resultShown=false;
@@ -875,7 +876,7 @@ function render(){
   $("ui-timer").classList.toggle("low",state.endsAt-now<60000&&state.phase!=="over");
   $("ui-round").textContent="ラウンド "+Math.min(state.round,MAX_ROUND)+" / "+MAX_ROUND;
   $("ui-conn").textContent = mode==="cpu" ? "🤖 CPU対戦" :
-    (now-lastSeen<15000 ? "🟢 接続中" : "🟡 相手の接続待ち");
+    (now-lastSeen<45000 ? "🟢 接続中" : "🟡 相手の接続待ち");
 
   var ph="";
   state.players.forEach(function(p,i){
@@ -1056,10 +1057,25 @@ function scheduleCpu(){
 /* ---------- online (MQTT) ---------- */
 function topic(){ return "shimazu/battle-jinsei/v1/"+roomCode; }
 var msgCounter=0, seenMsg={};
+function ntfyTopic(){ return "shimazu-battle-jinsei-"+roomCode; }
 function send(obj){
   if(!obj.mid)obj.mid=myId+"-"+(++msgCounter)+"-"+Math.random().toString(36).slice(2,7);
   var payload=JSON.stringify(obj);
   clients.forEach(function(c){ if(c.connected)c.publish(topic(),payload); });
+  try{
+    fetch("https://ntfy.sh/"+ntfyTopic(),{method:"POST",body:payload,keepalive:true})
+      .catch(function(){});
+  }catch(e){}
+}
+function receiveRaw(m){
+  if(m.from===myId)return;
+  if(m.mid){
+    if(seenMsg[m.mid])return;
+    seenMsg[m.mid]=Date.now();
+    var keys=Object.keys(seenMsg);
+    if(keys.length>300)keys.slice(0,150).forEach(function(k){delete seenMsg[k];});
+  }
+  handleMessage(m);
 }
 function broadcastState(){
   if(mode!=="host"||!state)return;
@@ -1074,7 +1090,23 @@ function connectMqtt(code,onReady,onFail){
                "wss://broker.hivemq.com:8884/mqtt",
                "wss://test.mosquitto.org:8081/mqtt"];
   var ready=false;
-  var failTimer=setTimeout(function(){ if(!ready)onFail(); },10000);
+  var failTimer=setTimeout(function(){ if(!ready)onFail(); },12000);
+  function markReady(){
+    if(ready)return; ready=true; clearTimeout(failTimer); onReady();
+    if(mode==="guest"&&!started)send({t:"join",from:myId,name:myName});
+    if(mode==="host"&&started)broadcastState();
+  }
+  try{
+    ntfyES=new EventSource("https://ntfy.sh/"+ntfyTopic()+"/sse");
+    ntfyES.onopen=function(){ markReady(); };
+    ntfyES.onmessage=function(ev){
+      var outer; try{ outer=JSON.parse(ev.data); }catch(e){ return; }
+      if(outer.event!=="message"||!outer.message)return;
+      var m; try{ m=JSON.parse(outer.message); }catch(e){ return; }
+      receiveRaw(m);
+    };
+    ntfyES.onerror=function(){};
+  }catch(e){}
   brokers.forEach(function(url){
     var c;
     try{ c=mqtt.connect(url,{clientId:"bj-"+myId+"-"+Math.random().toString(36).slice(2,6),
@@ -1082,22 +1114,11 @@ function connectMqtt(code,onReady,onFail){
     catch(e){ return; }
     clients.push(c);
     c.on("connect",function(){
-      c.subscribe(topic(),function(){
-        if(!ready){ ready=true; clearTimeout(failTimer); onReady(); }
-        if(mode==="guest"&&!started)send({t:"join",from:myId,name:myName});
-        if(mode==="host"&&started)broadcastState();
-      });
+      c.subscribe(topic(),function(){ markReady(); });
     });
     c.on("message",function(tp,payload){
       var m; try{ m=JSON.parse(payload.toString()); }catch(e){ return; }
-      if(m.from===myId)return;
-      if(m.mid){
-        if(seenMsg[m.mid])return;
-        seenMsg[m.mid]=Date.now();
-        var keys=Object.keys(seenMsg);
-        if(keys.length>300)keys.slice(0,150).forEach(function(k){delete seenMsg[k];});
-      }
-      handleMessage(m);
+      receiveRaw(m);
     });
     c.on("error",function(){});
   });
@@ -1150,12 +1171,13 @@ function handleMessage(m){
 }
 function startPing(){
   clearInterval(pingTimer);
-  pingTimer=setInterval(function(){ send({t:"ping",from:myId}); },4000);
+  pingTimer=setInterval(function(){ send({t:"ping",from:myId}); },20000);
 }
 function cleanupOnline(){
   clearInterval(pingTimer);
   clients.forEach(function(c){ try{c.end(true);}catch(e){} });
   clients=[]; seenMsg={};
+  if(ntfyES){ try{ntfyES.close();}catch(e){} ntfyES=null; }
   started=false; guestId=null; pending=false;
 }
 function makeCode(){
@@ -1175,7 +1197,7 @@ function renderTimers(){
   $("ui-timer").textContent=fmtTime(state.endsAt-now);
   $("ui-timer").classList.toggle("low",state.endsAt-now<60000&&state.phase!=="over");
   $("ui-conn").textContent = mode==="cpu" ? "🤖 CPU対戦" :
-    (now-lastSeen<15000 ? "🟢 接続中" : "🟡 相手の接続待ち");
+    (now-lastSeen<45000 ? "🟢 接続中" : "🟡 相手の接続待ち");
   var remain=state.phase==="battle"&&state.battle
     ? (state.battle.endsAt-now)/BATTLE_MS
     : state.phase==="choice"&&state.choice ? (state.choice.endsAt-now)/15000
