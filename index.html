@@ -763,7 +763,7 @@ function broadcastState(){
   send({t:"state",from:myId,to:guestId,state:publicState(state,1)});
 }
 function connectMqtt(code,onReady,onFail){
-  var brokers=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+  var brokers=["wss://mqtt.eclipseprojects.io:443/mqtt","wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
   var bi=0,done=false;
   (function tryNext(){
     if(bi>=brokers.length){ if(!done)onFail(); return; }
