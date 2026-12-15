@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>バトル式人生ゲーム｜6分で人生を奪い合え</title>
 <meta name="description" content="スマホ2台で対戦する人生すごろく。じゃんけん決闘と奪い合いカードで、6分で人生の勝者を決める。">
-<script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
+<script src="mqtt.min.js"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
@@ -745,7 +745,7 @@ function sizeBoardBox(){
   var box=$("ui-boardbox"), board=$("ui-board");
   if(!board||!board.offsetHeight)return;
   var flat=box.classList.contains("flat");
-  box.style.height=(flat?board.offsetHeight+30:board.offsetHeight*0.72+40)+"px";
+  box.style.height=(flat?board.offsetHeight+30:board.offsetHeight*0.87+36)+"px";
 }
 function placeTokens(snap){
   if(!state)return;
@@ -1068,6 +1068,7 @@ function broadcastState(){
 /* 全ての接続先に同時につなぎ、届いた方を使う（重複はmidで除去）。
    片方のネットワークで一部の接続先が塞がれていても対戦できる。 */
 function connectMqtt(code,onReady,onFail){
+  if(typeof mqtt==="undefined"){ onFail("lib"); return; }
   var brokers=["wss://mqtt.eclipseprojects.io:443/mqtt",
                "wss://broker.emqx.io:8084/mqtt",
                "wss://broker.hivemq.com:8884/mqtt",
@@ -1209,8 +1210,10 @@ $("btn-create").addEventListener("click",function(){
   connectMqtt(roomCode,function(){
     $("lobby-msg").textContent="相手が入るのを待っています…";
     lastSeen=Date.now(); startPing();
-  },function(){
-    $("home-err").textContent="接続できませんでした。電波の良い場所でもう一度お試しください。";
+  },function(why){
+    $("home-err").textContent=why==="lib"
+      ? "接続部品を読み込めませんでした。ページを再読み込みしてください。"
+      : "接続できませんでした。電波の良い場所でもう一度お試しください。";
     cleanupOnline(); show("scr-home");
   });
 });
