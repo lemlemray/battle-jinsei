@@ -127,7 +127,7 @@
   .boardbox{perspective:950px;padding:22px 10px 4px;overflow:visible}
   #btn-view{position:absolute;top:6px;right:8px;z-index:8;font-size:12px;font-weight:900;
     padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.9);color:#3b1163}
-  .board{transform:rotateX(47deg);transform-style:preserve-3d;transition:transform .7s ease}
+  .board{transform:rotateX(40deg);transform-style:preserve-3d;transition:transform .7s ease}
   .boardbox.flat .board{transform:rotateX(0deg)}
   .cell{aspect-ratio:1.02;transform-style:preserve-3d;border-radius:10px;
     box-shadow:0 6px 0 rgba(20,8,50,.5),0 12px 16px rgba(0,0,0,.35)}
@@ -140,7 +140,7 @@
   .cell.battle{animation:battleGlow 1.6s ease-in-out infinite}
   @keyframes battleGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
   .token{width:36px;height:36px;background:transparent;border:none;box-shadow:none;
-    transform:translate(-50%,-80%) translateZ(34px) rotateX(-47deg);
+    transform:translate(-50%,-80%) translateZ(34px) rotateX(-40deg);
     transition:left .27s ease,top .27s ease,transform .7s ease}
   .boardbox.flat .token{transform:translate(-50%,-80%) translateZ(2px) rotateX(0deg)}
   .token .pawn{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
@@ -306,7 +306,7 @@
 "use strict";
 /* ===== バトル式人生ゲーム エンジン v3（迷路＋街づくり） ===== */
 var COLS=6, ROWS=7, GOAL=5, START=36;
-var GAME_MS=6*60*1000, TURN_MS=25000, BATTLE_MS=12000, MAX_ROUND=12, NEED_BUILDINGS=3;
+var GAME_MS=6*60*1000, TURN_MS=35000, BATTLE_MS=12000, MAX_ROUND=12, NEED_BUILDINGS=3;
 function lot(ic,name,cost,income,pop){return{ic:"🌿",lb:"空き地",type:"lot",
   build:{ic:ic,name:name,cost:cost,income:income,pop:pop||0}};}
 var NODES=[
@@ -553,7 +553,7 @@ function applyRoll(s,p,now,rng){
   var bonus=pl.nextBonus||0;pl.nextBonus=0;
   s.dice=d;s.lastRollBy=p;s.seq++;s.rollSeq++;
   s.phase="move";
-  s.move={player:p,steps:d+bonus,prev:-1,endsAt:now+40000};
+  s.move={player:p,steps:d+bonus,prev:-1,endsAt:now+50000};
   banner(s,"🎲",pl.name+" は "+d+(bonus?"+"+bonus:"")+"！",
     "あと"+(d+bonus)+"歩。分岐では進む方向をタップ！");
   slog(s,"🎲 "+pl.name+" は "+d+(bonus?"+"+bonus:"")+" を出した");
@@ -948,7 +948,7 @@ function sizeBoardBox(){
   var box=$("ui-boardbox"),board=$("ui-board");
   if(!board||!board.offsetHeight)return;
   var flat=box.classList.contains("flat");
-  box.style.height=(flat?board.offsetHeight+30:board.offsetHeight*0.87+36)+"px";
+  box.style.height=(flat?board.offsetHeight+30:board.offsetHeight*0.97+42)+"px";
 }
 function placeTokens(){
   [0,1].forEach(function(i){
@@ -1179,7 +1179,7 @@ function render(){
     : state.phase==="choice"&&state.choice
     ? (state.choice.endsAt-now)/20000
     : state.phase==="move"&&state.move
-    ? (state.move.endsAt-now)/40000
+    ? (state.move.endsAt-now)/50000
     : (state.turnEndsAt-now)/TURN_MS;
   $("ui-turnbar").style.width=Math.max(0,Math.min(100,remain*100))+"%";
 
@@ -1458,7 +1458,7 @@ function renderTimers(){
   var remain=state.phase==="battle"&&state.battle
     ? (state.battle.endsAt-now)/BATTLE_MS
     : state.phase==="choice"&&state.choice ? (state.choice.endsAt-now)/20000
-    : state.phase==="move"&&state.move ? (state.move.endsAt-now)/40000
+    : state.phase==="move"&&state.move ? (state.move.endsAt-now)/50000
     : (state.turnEndsAt-now)/TURN_MS;
   $("ui-turnbar").style.width=Math.max(0,Math.min(100,remain*100))+"%";
   if(state.phase==="battle"&&state.battle){
