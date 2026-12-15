@@ -135,6 +135,30 @@
   .codebig{font-size:52px;letter-spacing:10px;background:rgba(255,255,255,.92);color:#24503a;
     border-radius:16px;padding:12px;margin:14px 0}
   .confetti{position:fixed;top:-12px;z-index:70;pointer-events:none;border-radius:2px}
+
+  /* compact one-screen layout */
+  .wrap{padding:8px 10px 16px}
+  #ui-timer{font-size:23px;padding:3px 14px}
+  .scores{margin-bottom:6px}
+  .scorecard{padding:6px 10px;border-top-width:5px}
+  .scorecard .nm{font-size:12.5px}
+  .scorecard .pt{font-size:20px}
+  .scorecard .st{font-size:10.5px;line-height:1.45}
+  .mayor{padding:5px 10px;margin-bottom:6px}
+  .mayor .face{font-size:29px}
+  .mayor .say{font-size:12.5px}
+  .plot{aspect-ratio:1.28}
+  .plot .bld{width:46px;height:46px;margin-left:-23px;bottom:7px}
+  .plot .bld svg{width:46px;height:46px}
+  .plot .terrain{font-size:17px}
+  #actionbar{padding:7px 10px;margin:6px 0;min-height:42px;font-size:12.5px}
+  .menutitle{margin:2px 2px 4px;font-size:12.5px}
+  .card{padding:5px 2px 4px;border-radius:11px}
+  .card .ic{font-size:21px}
+  .card .nm{font-size:10px}
+  .card .cost{font-size:10px}
+  .card .fx{font-size:8.5px}
+  #log{margin-top:6px;padding:6px 10px;font-size:11px;line-height:1.5;min-height:34px}
 </style>
 </head>
 <body>
@@ -650,9 +674,8 @@ function render(){
     html+='<div class="scorecard'+(p===1?" p1":"")+'">'
       +'<div class="nm">'+(p===0?"🐱":"🐈‍⬛")+" "+esc(state.players[p].name)+(p===myIndex?"（あなた）":"")+'</div>'
       +'<div class="pt">'+st.score+' <small>まち点</small></div>'
-      +'<div class="st">💰'+money+'万円　🏦税収'+st.income+'万/分<br>'
-      +'👥人口'+st.pop+'　💼仕事'+st.jobs+'　😊幸福'+st.happy+'<br>'
-      +'🏘️建物'+st.buildings+'棟　🎯目標'+Object.keys(state.players[p].missions).length+'/5</div></div>';
+      +'<div class="st">💰'+money+'万円　🏦税収'+st.income+'万/分　🏘️'+st.buildings+'棟<br>'
+      +'👥人口'+st.pop+'　💼仕事'+st.jobs+'　😊幸福'+st.happy+'　🎯'+Object.keys(state.players[p].missions).length+'/5</div></div>';
   });
   $("ui-scores").innerHTML=html;
   $("ui-mayor").innerHTML=esc(advice())+"<small>猫市長　"+(frac<0.35?"🌅 朝":frac<0.62?"☀️ 昼":frac<0.85?"🌇 夕方":"🌙 夜")+"</small>";
