@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>バトル式人生ゲーム｜6分で人生を奪い合え</title>
+<meta name="description" content="スマホ2台で対戦する人生すごろく。じゃんけん決闘と奪い合いカードで、6分で人生の勝者を決める。">
+<script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:linear-gradient(160deg,#22104d 0%,#3b1163 38%,#0d2b52 100%);
+    color:#fff;min-height:100dvh;
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:14px 14px 28px}
+  .hidden{display:none!important}
+  h1.logo{font-size:34px;line-height:1.15;margin:10px 0 2px;text-align:center;font-weight:900;
+    background:linear-gradient(90deg,#ffd54d,#ff7eb6,#7ee0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{text-align:center;font-size:15px;font-weight:700;color:#ffe9a8;margin:0 0 14px}
+  .demo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:34px;margin:6px 0 14px}
+  .demo .vs{font-size:16px;font-weight:900;color:#ff7eb6;background:#fff;border-radius:999px;padding:2px 10px}
+  .demo .tok{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;
+    box-shadow:0 6px 16px rgba(0,0,0,.4);animation:bob 1.6s ease-in-out infinite}
+  .demo .tok.b{animation-delay:.8s}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .rules{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+  .rule{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 8px;text-align:center}
+  .rule .ic{font-size:26px}
+  .rule p{margin:4px 0 0;font-size:11.5px;line-height:1.45;font-weight:700}
+  .panel{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:16px;margin-bottom:12px}
+  label.f{display:block;font-size:13px;font-weight:800;margin:0 0 6px;color:#ffe9a8}
+  input[type=text]{width:100%;font-size:18px;font-weight:700;padding:12px;border-radius:12px;border:2px solid rgba(255,255,255,.4);
+    background:rgba(0,0,0,.25);color:#fff;outline:none;margin-bottom:12px}
+  input[type=text]:focus{border-color:#ffd54d}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;font-weight:900;transition:transform .08s,opacity .2s}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.45;cursor:default}
+  .btn-main{width:100%;font-size:19px;padding:16px;color:#3b1163;background:linear-gradient(90deg,#ffd54d,#ffb84d);
+    box-shadow:0 6px 0 #b97a1e;margin-bottom:10px}
+  .btn-sub{width:100%;font-size:17px;padding:14px;color:#fff;background:linear-gradient(90deg,#ff5e8a,#ff7eb6);
+    box-shadow:0 6px 0 #b03060;margin-bottom:10px}
+  .btn-ghost{width:100%;font-size:15px;padding:12px;color:#cfe8ff;background:rgba(255,255,255,.14);
+    border:1.5px solid rgba(255,255,255,.4)}
+  .joinrow{display:flex;gap:8px}
+  .joinrow input{flex:1;text-transform:uppercase;letter-spacing:.3em;text-align:center;margin-bottom:0}
+  .joinrow button{flex:0 0 118px;font-size:16px;color:#fff;background:linear-gradient(90deg,#2ea6ff,#37d0c4);box-shadow:0 5px 0 #177a8a}
+  .err{color:#ffb3c2;font-size:13px;font-weight:700;min-height:18px;text-align:center;margin-top:8px}
+  .roomcode{font-size:44px;font-weight:900;letter-spacing:.35em;text-align:center;background:#fff;color:#3b1163;
+    border-radius:16px;padding:12px 0 12px .35em;margin:10px 0}
+  .waitmsg{text-align:center;font-weight:800;font-size:16px;margin:14px 0}
+  .spinner{width:38px;height:38px;border:5px solid rgba(255,255,255,.3);border-top-color:#ffd54d;border-radius:50%;
+    margin:10px auto;animation:spin 0.9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* game */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .timer{font-size:26px;font-weight:900;background:rgba(0,0,0,.35);border-radius:12px;padding:4px 14px;font-variant-numeric:tabular-nums}
+  .timer.low{color:#ff8fa8;animation:pulse 1s infinite}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  .round{font-size:13px;font-weight:800;color:#cfe8ff}
+  .conn{font-size:12px;font-weight:800}
+  .players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .pcard{border-radius:16px;padding:10px 12px;background:rgba(255,255,255,.12);border:2.5px solid transparent;position:relative}
+  .pcard.turn{border-color:#ffd54d;box-shadow:0 0 0 3px rgba(255,213,77,.35),0 8px 20px rgba(0,0,0,.35)}
+  .pcard .nm{font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard .score{font-size:22px;font-weight:900;color:#ffd54d;line-height:1.1}
+  .pcard .score small{font-size:11px;color:#ffe9a8}
+  .pcard .stats{font-size:12.5px;font-weight:700;line-height:1.55;color:#eaf4ff}
+  .pcard .badge{position:absolute;top:8px;right:10px;font-size:16px}
+  .dot0{color:#ff8fa8}.dot1{color:#7ee0ff}
+  .boardbox{position:relative;background:rgba(0,0,0,.28);border-radius:18px;padding:8px;margin-bottom:10px}
+  .board{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  .cell{aspect-ratio:1.18;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:15px;line-height:1.05;color:#2b1a4d;position:relative;padding:1px}
+  .cell .lb{font-size:8.5px;font-weight:800;line-height:1.1;text-align:center}
+  .cell .no{position:absolute;top:1px;left:3px;font-size:8px;font-weight:900;opacity:.55}
+  .cell.battle{background:#ffb3c2!important;box-shadow:inset 0 0 0 2px #ff5e8a}
+  .cell.goal{background:linear-gradient(135deg,#ffd54d,#ffb84d)!important;box-shadow:inset 0 0 0 2px #fff3c4}
+  .token{position:absolute;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:900;color:#fff;border:2.5px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.5);
+    transform:translate(-50%,-50%);transition:left .65s ease,top .65s ease;z-index:3;pointer-events:none}
+  .banner{min-height:50px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:14px;
+    padding:9px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center}
+  .banner .bic{font-size:30px;flex:0 0 auto}
+  .banner .bt{font-size:16px;font-weight:900;line-height:1.3}
+  .banner .bx{font-size:13px;font-weight:700;color:#eaf4ff;line-height:1.4}
+  .banner.pop{animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(.94)}55%{transform:scale(1.03)}100%{transform:scale(1)}}
+  .turnbar{height:8px;background:rgba(0,0,0,.35);border-radius:99px;overflow:hidden;margin-bottom:10px}
+  .turnbar i{display:block;height:100%;background:linear-gradient(90deg,#37d0c4,#ffd54d);border-radius:99px;transition:width .3s linear}
+  .action{display:flex;gap:10px;align-items:stretch;margin-bottom:10px;position:sticky;bottom:10px;z-index:5}
+  .dice{flex:0 0 68px;min-height:64px;background:#fff;color:#2b1a4d;border-radius:16px;display:flex;align-items:center;justify-content:center;
+    font-size:52px;line-height:1;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+  .dice.shake{animation:shake .5s ease}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(1.08)}75%{transform:rotate(9deg) scale(1.08)}}
+  .btn-roll{flex:1;font-size:21px;color:#3b1163;background:linear-gradient(90deg,#ffd54d,#ffb84d);box-shadow:0 6px 0 #b97a1e;border-radius:16px}
+  .battlebox{background:linear-gradient(160deg,rgba(255,94,138,.35),rgba(59,17,99,.5));border:2px solid #ff7eb6;
+    border-radius:18px;padding:14px;margin-bottom:10px;text-align:center}
+  .battlebox h2{margin:0 0 4px;font-size:22px}
+  .battlebox p{margin:0 0 12px;font-size:13.5px;font-weight:700;color:#ffe3ee}
+  .janken{display:flex;gap:10px;justify-content:center}
+  .janken button{flex:1;font-size:40px;padding:14px 0;background:#fff;border-radius:16px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+  .janken button small{display:block;font-size:13px;font-weight:900;color:#3b1163;margin-top:2px}
+  .janken button.picked{outline:4px solid #ffd54d}
+  .cards{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;padding-bottom:2px}
+  .gcard{flex:1 0 86px;background:linear-gradient(170deg,#fff8e1,#ffe3ee);color:#3b1163;border-radius:13px;padding:9px 7px;
+    text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+  .gcard .ic{font-size:26px}
+  .gcard .cn{font-size:12.5px;font-weight:900;line-height:1.25}
+  .gcard .cd{font-size:10px;font-weight:700;color:#6b4a8a;line-height:1.35;margin-top:2px}
+  .cardslabel{font-size:12.5px;font-weight:800;color:#ffe9a8;margin:0 0 6px}
+  .log{background:rgba(0,0,0,.3);border-radius:14px;padding:10px 12px;font-size:12.5px;font-weight:700;line-height:1.7;color:#d9ecff}
+  .overlay{position:fixed;inset:0;background:rgba(10,4,30,.82);display:flex;align-items:center;justify-content:center;z-index:10;padding:18px}
+  .result{background:linear-gradient(165deg,#3b1163,#0d2b52);border:2px solid #ffd54d;border-radius:22px;padding:24px 20px;
+    max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .result .trophy{font-size:58px}
+  .result h2{margin:4px 0 2px;font-size:27px}
+  .result .sub{color:#ffe9a8;font-weight:800;margin:0 0 14px}
+  .rrow{display:flex;justify-content:space-between;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:800}
+  .rrow.win{background:rgba(255,213,77,.28);outline:2px solid #ffd54d}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#3b1163;font-weight:900;
+    padding:11px 20px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:20;font-size:14px}
+  .foot{text-align:center;font-size:11.5px;color:#b9cdea;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="scr-home">
+    <h1 class="logo">バトル式<br>人生ゲーム</h1>
+    <p class="tagline">6分で、人生を奪い合え。</p>
+    <div class="demo">
+      <div class="tok" style="background:#ff5e8a">🐱</div>
+      <div class="vs">VS</div>
+      <div class="tok b" style="background:#2ea6ff">🐶</div>
+    </div>
+    <div class="rules">
+      <div class="rule"><div class="ic">🎲</div><p>サイコロで人生を進む。就職・結婚・大ヒットで人生点を稼げ</p></div>
+      <div class="rule"><div class="ic">✊✌️✋</div><p>決闘マスと運命の決闘では、2台同時にじゃんけん。勝てば相手から奪える</p></div>
+      <div class="rule"><div class="ic">🃏</div><p>強奪・妨害・逆転カードで相手の人生を壊せ。6分で勝敗が決まる</p></div>
+    </div>
+    <div class="panel">
+      <label class="f" for="inp-name">あなたの名前</label>
+      <input type="text" id="inp-name" maxlength="8" placeholder="例：しまづ">
+      <button class="btn-main" id="btn-create">🏠 部屋を作る（先攻）</button>
+      <label class="f" for="inp-room">相手の部屋コードで入る</label>
+      <div class="joinrow">
+        <input type="text" id="inp-room" maxlength="4" placeholder="ABCD" autocomplete="off">
+        <button id="btn-join">入る ▶</button>
+      </div>
+      <div class="err" id="home-err"></div>
+    </div>
+    <button class="btn-ghost" id="btn-cpu">🤖 1人で練習する（CPU対戦）</button>
+    <p class="foot">2台のスマホで同じURLを開き、片方が部屋を作って<br>4文字のコードをもう片方に伝えてください。離れていても対戦できます。</p>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="scr-lobby" class="hidden">
+    <h1 class="logo" style="font-size:26px">部屋を作りました</h1>
+    <p class="tagline">このコードを相手に伝えてください</p>
+    <div class="roomcode" id="lobby-code">----</div>
+    <button class="btn-main" id="btn-share">🔗 招待リンクを送る・コピー</button>
+    <div class="spinner"></div>
+    <p class="waitmsg" id="lobby-msg">相手が入るのを待っています…</p>
+    <button class="btn-ghost" id="btn-cancel">やめる</button>
+  </section>
+
+  <!-- GAME -->
+  <section id="scr-game" class="hidden">
+    <div class="topbar">
+      <div class="timer" id="ui-timer">6:00</div>
+      <div class="round" id="ui-round"></div>
+      <div class="conn" id="ui-conn"></div>
+    </div>
+    <div class="players" id="ui-players"></div>
+    <div class="boardbox">
+      <div class="board" id="ui-board"></div>
+      <div class="token" id="tok0" style="background:#ff5e8a"></div>
+      <div class="token" id="tok1" style="background:#2ea6ff"></div>
+    </div>
+    <div class="banner" id="ui-banner">
+      <div class="bic" id="banner-ic">🎲</div>
+      <div><div class="bt" id="banner-t"></div><div class="bx" id="banner-x"></div></div>
+    </div>
+    <div class="turnbar"><i id="ui-turnbar" style="width:100%"></i></div>
+
+    <div class="battlebox hidden" id="ui-battle">
+      <h2 id="battle-title">⚔️ 決闘！</h2>
+      <p id="battle-desc"></p>
+      <div class="janken" id="battle-btns">
+        <button data-choice="0">✊<small>グー</small></button>
+        <button data-choice="1">✌️<small>チョキ</small></button>
+        <button data-choice="2">✋<small>パー</small></button>
+      </div>
+      <p id="battle-wait" style="margin:12px 0 0"></p>
+    </div>
+
+    <div class="action" id="ui-action">
+      <div class="dice" id="ui-dice">🎲</div>
+      <button class="btn-roll" id="btn-roll">🎲 サイコロを振る</button>
+    </div>
+
+    <p class="cardslabel" id="cards-label">🃏 あなたのカード（自分の番に1枚だけ使える）</p>
+    <div class="cards" id="ui-cards"></div>
+    <div class="log" id="ui-log"></div>
+    <p class="foot"><button class="btn-ghost" id="btn-quit" style="width:auto;padding:8px 18px">対戦をやめてホームへ</button></p>
+  </section>
+</div>
+
+<div class="overlay hidden" id="ui-result">
+  <div class="result">
+    <div class="trophy" id="res-trophy">🏆</div>
+    <h2 id="res-title"></h2>
+    <p class="sub" id="res-sub"></p>
+    <div id="res-rows"></div>
+    <button class="btn-main" id="btn-rematch" style="margin-top:10px">🔁 もう一度対戦する</button>
+    <button class="btn-ghost" id="btn-home">ホームへ戻る</button>
+  </div>
+</div>
+<div class="toast hidden" id="ui-toast"></div>
+
+<script id="engine">
+"use strict";
+/* ===== バトル式人生ゲーム エンジン（DOMなし・テスト可能） ===== */
+var GOAL = 35, GAME_MS = 6*60*1000, TURN_MS = 25000, BATTLE_MS = 12000, MAX_ROUND = 12;
+var BOARD = [
+ {ic:"🏁",lb:"スタート",type:"start"},
+ {ic:"🌸",lb:"青春",fx:{pop:3},msg:"青春を謳歌した！ 人気+3"},
+ {ic:"🍔",lb:"バイト",fx:{money:150},msg:"バイトで150万円稼いだ！"},
+ {ic:"💘",lb:"恋愛",fx:{pop:5},msg:"恋が実った！ 人気+5"},
+ {ic:"🌙",lb:"徹夜",fx:{hp:-15,money:100},msg:"徹夜で稼いだが体がボロボロ… 体力-15・100万円"},
+ {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
+ {ic:"💼",lb:"就職",fx:{money:200,salary:50},msg:"就職決定！ 200万円＋毎ターン給料50万円"},
+ {ic:"🏠",lb:"家賃",fx:{money:-150},msg:"家賃を払った… -150万円"},
+ {ic:"💪",lb:"ジム",fx:{hp:25},msg:"ジムで鍛えた！ 体力+25"},
+ {ic:"⚔️",lb:"決闘",type:"battle",stake:200,msg:"決闘マス！"},
+ {ic:"📈",lb:"昇進",fx:{money:300,salary:30},msg:"昇進した！ 300万円＋給料+30万円"},
+ {ic:"🤒",lb:"病気",fx:{hp:-25,money:-100},msg:"病気で入院… 体力-25・-100万円"},
+ {ic:"💍",lb:"結婚",fx:{pop:8,money:-200},msg:"結婚式！ 人気+8・-200万円"},
+ {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
+ {ic:"🎰",lb:"投資",type:"chance",msg:"投資に挑戦！"},
+ {ic:"🏖️",lb:"休暇",fx:{hp:40,money:-100},msg:"南の島で休暇！ 体力+40・-100万円"},
+ {ic:"⚔️",lb:"決闘",type:"battle",stake:200,msg:"決闘マス！"},
+ {ic:"🚀",lb:"起業",fx:{money:-300,salary:100,pop:5},msg:"起業した！ -300万円・給料+100万円・人気+5"},
+ {ic:"📰",lb:"スキャンダル",fx:{pop:-6,money:-150},msg:"スキャンダル発覚！ 人気-6・-150万円"},
+ {ic:"🎁",lb:"ボーナス",fx:{money:400},msg:"ボーナス支給！ 400万円"},
+ {ic:"👶",lb:"子育て",fx:{pop:6,hp:-15,money:-200},msg:"子育て奮闘中！ 人気+6・体力-15・-200万円"},
+ {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
+ {ic:"🏡",lb:"マイホーム",fx:{money:-500,pop:10,hp:10},msg:"マイホーム購入！ -500万円・人気+10"},
+ {ic:"😵",lb:"過労",fx:{hp:-30},msg:"過労で倒れた… 体力-30"},
+ {ic:"⚔️",lb:"決闘",type:"battle",stake:300,msg:"決闘マス！ 賭け金アップ！"},
+ {ic:"🌟",lb:"大ヒット",fx:{money:600,pop:8},msg:"大ヒット！ 600万円・人気+8"},
+ {ic:"🧾",lb:"税金",fx:{money:-300},msg:"税金の支払い… -300万円"},
+ {ic:"✈️",lb:"世界旅行",fx:{hp:30,pop:4,money:-150},msg:"世界旅行！ 体力+30・人気+4・-150万円"},
+ {ic:"💻",lb:"副業",fx:{money:200,salary:60},msg:"副業が当たった！ 200万円＋給料+60万円"},
+ {ic:"🚗",lb:"渋滞",type:"back",n:2,msg:"大渋滞！ 2マス戻る…"},
+ {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
+ {ic:"👑",lb:"伝説",fx:{pop:12},msg:"伝説の人物になった！ 人気+12"},
+ {ic:"📉",lb:"株暴落",fx:{money:-400},msg:"株が大暴落！ -400万円"},
+ {ic:"🩺",lb:"健康診断",fx:{hp:50},msg:"健康優良児！ 体力+50"},
+ {ic:"⚔️",lb:"最終決闘",type:"battle",stake:400,msg:"最終決闘マス！ 賭け金400万円！"},
+ {ic:"🏆",lb:"ゴール",type:"goal",msg:"人生の頂点に到達！"}
+];
+var CARDS = {
+ steal:  {ic:"⚔️",name:"強奪",desc:"相手から300万円奪う"},
+ hinder: {ic:"🌀",name:"妨害",desc:"相手は次の番が休み"},
+ dash:   {ic:"🚀",name:"加速",desc:"自分が3マス進む"},
+ heal:   {ic:"🍙",name:"回復",desc:"体力+40・人気+2"},
+ barrier:{ic:"🛡️",name:"バリア",desc:"次の攻撃を1回防ぐ"},
+ reverse:{ic:"🔄",name:"逆転",desc:"お金が少ない時、相手と入れ替え"}
+};
+var CARD_IDS = Object.keys(CARDS);
+var CHANCE = [
+ {money:600,msg:"投資が大当たり！ 600万円"},
+ {money:300,msg:"投資が当たった！ 300万円"},
+ {money:100,msg:"少し儲かった。100万円"},
+ {money:-100,msg:"少し損した… -100万円"},
+ {money:-300,msg:"投資で大損！ -300万円"},
+ {money:0,pop:6,msg:"お金は増えなかったが有名になった！ 人気+6"}
+];
+function rndCard(rng){ return CARD_IDS[Math.floor(rng()*CARD_IDS.length)]; }
+function score(p){ return p.money + p.pop*30 + p.hp*3 + p.pos*20; }
+function slog(s,m){ s.log.push(m); if(s.log.length>40) s.log.splice(0,s.log.length-40); }
+function banner(s,ic,t,x){ s.banner={ic:ic,t:t,x:x||"",seq:(s.banner?s.banner.seq:0)+1}; }
+function clampHp(p){ if(p.hp>100)p.hp=100; }
+function newPlayer(name,rng){
+  return {name:name,pos:0,money:100,hp:100,pop:0,salary:0,skip:false,barrier:false,
+          cards:[rndCard(rng),rndCard(rng),rndCard(rng)],finished:false};
+}
+function newGame(names,now,rng){
+  rng=rng||Math.random;
+  var s={v:1,players:[newPlayer(names[0],rng),newPlayer(names[1],rng)],
+    turn:0,round:1,phase:"roll",dice:0,log:[],banner:null,seq:0,
+    endsAt:now+GAME_MS,turnEndsAt:now+TURN_MS,battle:null,duelsDone:[],
+    winner:null,reason:"",cardUsed:false,turnKey:"",lastRollBy:null};
+  banner(s,"🏁","人生スタート！","サイコロを振って進もう。決闘で奪い合え！");
+  slog(s,"🏁 "+names[0]+" と "+names[1]+" の人生が始まった！");
+  s.turnKey="1-0";
+  return s;
+}
+function endGame(s,reason){
+  if(s.phase==="over")return;
+  s.phase="over";s.reason=reason;s.battle=null;
+  var a=score(s.players[0]),b=score(s.players[1]);
+  s.winner = a===b ? -1 : (a>b?0:1);
+  var why = reason==="goal" ? "ゴール到達！" : reason==="round" ? "12ラウンド終了！" : "6分経過！";
+  if(s.winner===-1) banner(s,"🤝","引き分け！",why+" 人生点がまったく同じだった。");
+  else banner(s,"🏆",s.players[s.winner].name+" の勝ち！",why+" 人生点 "+Math.max(a,b)+" 対 "+Math.min(a,b));
+  slog(s,"🏆 "+why+" "+(s.winner===-1?"引き分け":s.players[s.winner].name+" の勝利！"));
+}
+function hospital(s,p){
+  var pl=s.players[p];
+  if(pl.hp>0)return false;
+  pl.hp=50;pl.money-=200;pl.pos=Math.max(0,pl.pos-3);pl.skip=true;
+  banner(s,"🏥",pl.name+" 入院！","体力が尽きた… -200万円、3マス戻って次の番は休み。");
+  slog(s,"🏥 "+pl.name+" は入院した（-200万円・3マス戻る・次回休み）");
+  return true;
+}
+function beginTurn(s,now,rng,depth){
+  depth=depth||0; if(depth>6)return;
+  if(s.round>MAX_ROUND){ endGame(s,"round"); return; }
+  var key=s.round+"-"+s.turn, pl=s.players[s.turn];
+  if(s.turnKey!==key){
+    s.turnKey=key;
+    if(pl.salary>0){ pl.money+=pl.salary; slog(s,"💼 "+pl.name+" に給料 "+pl.salary+"万円"); }
+  }
+  if(pl.skip){
+    pl.skip=false;
+    banner(s,"💤",pl.name+" はお休み","この番は動けない…");
+    slog(s,"💤 "+pl.name+" はこの番お休み");
+    advanceTurn(s); beginTurn(s,now,rng,depth+1); return;
+  }
+  s.cardUsed=false; s.turnEndsAt=now+TURN_MS;
+}
+function advanceTurn(s){
+  s.turn=1-s.turn;
+  if(s.turn===0)s.round++;
+}
+function nextTurn(s,now,rng){
+  advanceTurn(s);
+  if((s.round===5||s.round===9)&&s.duelsDone.indexOf(s.round)<0&&s.phase!=="over"){
+    s.duelsDone.push(s.round);
+    startBattle(s,s.turn,"運命の決闘",300,s.turn,now);
+    return;
+  }
+  beginTurn(s,now,rng);
+}
+function startBattle(s,attacker,reason,stake,returnTurn,now){
+  s.phase="battle"; s.turn=attacker;
+  s.battle={attacker:attacker,reason:reason,stake:stake,choices:[null,null],
+            chosen:[false,false],endsAt:now+BATTLE_MS,returnTurn:returnTurn};
+  banner(s,"⚔️",reason+"！","じゃんけんで勝てば相手から"+stake+"万円奪える！ 両者、出せ！");
+  slog(s,"⚔️ "+reason+"！ 賭け金"+stake+"万円");
+}
+var JANKEN=["✊グー","✌️チョキ","✋パー"];
+function applyBattleChoice(s,p,choice,now,rng){
+  rng=rng||Math.random;
+  if(s.phase!=="battle"||!s.battle)return {ok:false};
+  if(s.battle.choices[p]!==null)return {ok:false};
+  s.battle.choices[p]=choice; s.battle.chosen[p]=true;
+  if(s.battle.choices[0]===null||s.battle.choices[1]===null)return {ok:true,waiting:true};
+  resolveBattle(s,now,rng);
+  return {ok:true};
+}
+function resolveBattle(s,now,rng){
+  var b=s.battle, c0=b.choices[0], c1=b.choices[1];
+  var names=[s.players[0].name,s.players[1].name];
+  var hands=names[0]+" "+JANKEN[c0]+" 対 "+names[1]+" "+JANKEN[c1];
+  s.battle=null; s.phase="roll";
+  if(c0===c1){
+    s.players[0].hp-=10; s.players[1].hp-=10;
+    banner(s,"🤝","決闘は引き分け！",hands+"。両者とも体力-10。");
+    slog(s,"🤝 決闘引き分け（"+hands+"）両者体力-10");
+  }else{
+    var w=((c0-c1+3)%3===2)?0:1, l=1-w;
+    if(s.players[l].barrier){
+      s.players[l].barrier=false;
+      banner(s,"🛡️","バリアで防いだ！",hands+"。"+names[w]+" の攻撃を "+names[l]+" が防いだ！");
+      slog(s,"🛡️ "+names[l]+" はバリアで決闘の攻撃を防いだ");
+    }else{
+      s.players[w].money+=b.stake; s.players[l].money-=b.stake;
+      s.players[l].hp-=25; s.players[w].pop+=3;
+      banner(s,"⚔️",names[w]+" の決闘勝利！",hands+"。"+b.stake+"万円を奪い、相手の体力-25！");
+      slog(s,"⚔️ "+names[w]+" が決闘に勝ち "+b.stake+"万円を奪った（"+hands+"）");
+    }
+  }
+  clampHp(s.players[0]); clampHp(s.players[1]);
+  hospital(s,0); hospital(s,1);
+  if(s.phase==="over")return;
+  if(b.returnTurn!==null&&b.returnTurn!==undefined){
+    s.turn=b.returnTurn; beginTurn(s,now,rng);
+  }else{
+    s.turn=b.attacker; nextTurn(s,now,rng);
+  }
+}
+function applyFx(pl,fx){
+  if(!fx)return;
+  if(fx.money)pl.money+=fx.money;
+  if(fx.hp)pl.hp+=fx.hp;
+  if(fx.pop)pl.pop=Math.max(0,pl.pop+fx.pop);
+  if(fx.salary)pl.salary+=fx.salary;
+  clampHp(pl);
+}
+function applyRoll(s,p,now,rng){
+  rng=rng||Math.random;
+  if(s.phase!=="roll"||s.turn!==p)return {ok:false};
+  var pl=s.players[p], op=s.players[1-p];
+  var d=1+Math.floor(rng()*6);
+  s.dice=d; s.lastRollBy=p; s.seq++;
+  var from=pl.pos;
+  pl.pos=Math.min(GOAL,pl.pos+d);
+  slog(s,"🎲 "+pl.name+" は "+d+" を出して "+from+"→"+pl.pos+"マスへ");
+  if(pl.pos>=GOAL){
+    pl.finished=true; pl.money+=500;
+    banner(s,"🏆",pl.name+" ゴール！","人生の頂点に到達！ ボーナス500万円！");
+    slog(s,"🏆 "+pl.name+" がゴール！ ボーナス500万円");
+    endGame(s,"goal"); return {ok:true,dice:d};
+  }
+  var cell=BOARD[pl.pos];
+  if(cell.type==="battle"){
+    startBattle(s,p,pl.pos===34?"最終決闘":"決闘マス",cell.stake||200,null,now);
+    return {ok:true,dice:d};
+  }
+  if(cell.type==="card"){
+    if(pl.cards.length>=5){ pl.money+=100; banner(s,"🃏",pl.name+"："+cell.lb,"手札がいっぱいなので100万円に換えた！"); }
+    else { var c=rndCard(rng); pl.cards.push(c);
+      banner(s,"🃏",pl.name+"："+cell.lb,"「"+CARDS[c].name+"」カードを引いた！"); }
+    slog(s,"🃏 "+pl.name+" はカードを引いた");
+  }else if(cell.type==="chance"){
+    var o=CHANCE[Math.floor(rng()*CHANCE.length)];
+    applyFx(pl,o);
+    banner(s,"🎰",pl.name+"：投資",o.msg);
+    slog(s,"🎰 "+pl.name+"："+o.msg);
+  }else if(cell.type==="back"){
+    pl.pos=Math.max(0,pl.pos-cell.n);
+    banner(s,cell.ic,pl.name+"："+cell.lb,cell.msg);
+    slog(s,cell.ic+" "+pl.name+"："+cell.msg);
+  }else if(cell.fx){
+    applyFx(pl,cell.fx);
+    banner(s,cell.ic,pl.name+"："+cell.lb,cell.msg);
+    slog(s,cell.ic+" "+pl.name+"："+cell.msg);
+  }else{
+    banner(s,cell.ic,pl.name+"："+cell.lb,cell.msg||"");
+  }
+  if(hospital(s,p)){ nextTurn(s,now,rng); return {ok:true,dice:d}; }
+  if(pl.pos===op.pos&&pl.pos>0){
+    startBattle(s,p,"すれ違い決闘",200,null,now);
+    return {ok:true,dice:d};
+  }
+  nextTurn(s,now,rng);
+  return {ok:true,dice:d};
+}
+function applyCard(s,p,idx,now,rng){
+  rng=rng||Math.random;
+  if(s.phase!=="roll"||s.turn!==p)return {ok:false,error:"今は使えません"};
+  if(s.cardUsed)return {ok:false,error:"カードは1ターンに1枚まで"};
+  var pl=s.players[p], op=s.players[1-p], id=pl.cards[idx];
+  if(!id)return {ok:false,error:"そのカードはありません"};
+  if(id==="reverse"&&pl.money>=op.money)return {ok:false,error:"逆転はお金が相手より少ない時だけ使えます"};
+  pl.cards.splice(idx,1); s.cardUsed=true; s.seq++;
+  var card=CARDS[id];
+  function blocked(){
+    if(op.barrier){ op.barrier=false;
+      banner(s,"🛡️","バリアで防がれた！",pl.name+" の「"+card.name+"」を "+op.name+" が防いだ！");
+      slog(s,"🛡️ "+op.name+" はバリアで「"+card.name+"」を防いだ"); return true; }
+    return false;
+  }
+  if(id==="steal"){
+    if(!blocked()){ pl.money+=300; op.money-=300;
+      banner(s,"⚔️",pl.name+" の強奪！",op.name+" から300万円奪った！");
+      slog(s,"⚔️ "+pl.name+" が "+op.name+" から300万円強奪！"); }
+  }else if(id==="hinder"){
+    if(!blocked()){ op.skip=true;
+      banner(s,"🌀",pl.name+" の妨害！",op.name+" は次の番がお休みになる！");
+      slog(s,"🌀 "+pl.name+" が妨害！ "+op.name+" は次回お休み"); }
+  }else if(id==="dash"){
+    pl.pos=Math.min(GOAL,pl.pos+3);
+    banner(s,"🚀",pl.name+" の加速！","3マス進んで "+pl.pos+"マスへ！");
+    slog(s,"🚀 "+pl.name+" は加速して "+pl.pos+"マスへ");
+    if(pl.pos>=GOAL){ pl.finished=true; pl.money+=500; endGame(s,"goal"); }
+  }else if(id==="heal"){
+    pl.hp=Math.min(100,pl.hp+40); pl.pop+=2;
+    banner(s,"🍙",pl.name+" の回復","体力+40・人気+2");
+    slog(s,"🍙 "+pl.name+" は回復した");
+  }else if(id==="barrier"){
+    pl.barrier=true;
+    banner(s,"🛡️",pl.name+" のバリア","次の攻撃を1回防ぐ！");
+    slog(s,"🛡️ "+pl.name+" はバリアを張った");
+  }else if(id==="reverse"){
+    var t=pl.money; pl.money=op.money; op.money=t;
+    banner(s,"🔄",pl.name+" の逆転！","お金が入れ替わった！ "+pl.name+" "+pl.money+"万円／"+op.name+" "+op.money+"万円");
+    slog(s,"🔄 "+pl.name+" が逆転カードでお金を入れ替えた！");
+  }
+  return {ok:true};
+}
+function checkTimeouts(s,now,rng){
+  rng=rng||Math.random;
+  if(s.phase==="over")return false;
+  if(now>=s.endsAt){ endGame(s,"time"); return true; }
+  if(s.phase==="battle"&&s.battle&&now>=s.battle.endsAt){
+    for(var i=0;i<2;i++) if(s.battle.choices[i]===null){
+      s.battle.choices[i]=Math.floor(rng()*3); s.battle.chosen[i]=true; }
+    slog(s,"⏰ 決闘の制限時間！ 出していない方は自動で出した");
+    resolveBattle(s,now,rng); return true;
+  }
+  if(s.phase==="roll"&&now>=s.turnEndsAt){
+    slog(s,"⏰ "+s.players[s.turn].name+" の制限時間！ 自動でサイコロを振る");
+    applyRoll(s,s.turn,now,rng); return true;
+  }
+  return false;
+}
+function publicState(s,viewer){
+  var c=JSON.parse(JSON.stringify(s));
+  if(c.battle)c.battle.choices=[null,null];
+  var other=1-viewer;
+  c.players[other].cards=c.players[other].cards.map(function(){return "?";});
+  return c;
+}
+function cpuCardIndex(s,p,rng){
+  rng=rng||Math.random;
+  var pl=s.players[p], op=s.players[1-p];
+  for(var i=0;i<pl.cards.length;i++){
+    var id=pl.cards[i];
+    if(id==="reverse"&&op.money-pl.money>=400)return i;
+    if(id==="steal"&&rng()<0.75)return i;
+    if(id==="heal"&&pl.hp<=45)return i;
+    if(id==="dash"&&pl.pos>=29)return i;
+    if(id==="hinder"&&rng()<0.5)return i;
+    if(id==="barrier"&&!pl.barrier&&rng()<0.4)return i;
+    if(id==="dash"&&rng()<0.35)return i;
+  }
+  return -1;
+}
+</script>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var mode=null;            // 'host' | 'guest' | 'cpu'
+var myIndex=0, state=null, myName="あなた";
+var client=null, roomCode="", myId="u"+Math.random().toString(36).slice(2,9);
+var guestId=null, guestName="", started=false;
+var lastSeen=0, pingTimer=null, tickTimer=null, cpuBusy=false, pending=false;
+var lastBannerSeq=0, lastDiceSeq=0, myBattlePick=null, resultShown=false;
+var DICE_FACES=["🎲","⚀","⚁","⚂","⚃","⚄","⚅"];
+var CELL_COLORS=["#ffe9a8","#ffd6e8","#d8f3c5","#ffd6e8","#cfd8ff","#e6d4ff","#c5ecff","#ffe3c2","#d8f3c5","#ffb3c2","#c5ecff","#e8e8e8","#ffd6e8","#e6d4ff","#fff3a8","#b8f0e8","#ffb3c2","#ffd9a8","#e8e8e8","#fff3a8","#ffd6e8","#e6d4ff","#d8f3c5","#cfd8ff","#ffb3c2","#fff3a8","#e8e8e8","#b8f0e8","#c5ecff","#ffe3c2","#e6d4ff","#ffe9a8","#cfd8ff","#d8f3c5","#ffb3c2","#ffd54d"];
+
+function show(id){ ["scr-home","scr-lobby","scr-game"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);}); }
+function toast(msg){ var t=$("ui-toast"); t.textContent=msg; t.classList.remove("hidden");
+  setTimeout(function(){t.classList.add("hidden");},2200); }
+function beep(freq,dur){
+  try{
+    var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.value=freq;o.type="sine";g.gain.value=0.12;
+    o.connect(g);g.connect(ctx.destination);o.start();
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+(dur||0.15));
+    o.stop(ctx.currentTime+(dur||0.15));
+  }catch(e){}
+}
+function buzz(ms){ if(navigator.vibrate)navigator.vibrate(ms); }
+
+/* ---------- board ---------- */
+function buildBoard(){
+  var b=$("ui-board"); b.innerHTML="";
+  for(var row=0;row<6;row++){
+    for(var col=0;col<6;col++){
+      var idx=row%2===0?row*6+col:row*6+(5-col);
+      var cell=BOARD[idx],d=document.createElement("div");
+      d.className="cell"+(cell.type==="battle"?" battle":"")+(cell.type==="goal"?" goal":"");
+      d.style.background=CELL_COLORS[idx];
+      d.innerHTML='<span class="no">'+idx+'</span><span>'+cell.ic+'</span><span class="lb">'+esc(cell.lb)+'</span>';
+      b.appendChild(d);
+    }
+  }
+}
+function tokenPos(pos,who){
+  var row=Math.floor(pos/6), col=row%2===0?pos%6:5-(pos%6);
+  var box=document.querySelector(".boardbox"), board=$("ui-board");
+  var bw=board.clientWidth,bh=board.clientHeight;
+  var x=8+(col+0.5)/6*bw+(who===0?-13:13);
+  var y=8+(row+0.5)/6*bh+(who===0?-6:10);
+  return {x:x,y:y};
+}
+function placeTokens(){
+  if(!state)return;
+  [0,1].forEach(function(i){
+    var t=$("tok"+i),p=tokenPos(state.players[i].pos,i);
+    t.style.left=p.x+"px";t.style.top=p.y+"px";
+    t.textContent=i===0?"🐱":"🐶";
+  });
+}
+window.addEventListener("resize",placeTokens);
+
+/* ---------- render ---------- */
+function fmtTime(ms){
+  ms=Math.max(0,ms); var s=Math.ceil(ms/1000);
+  return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);
+}
+function render(){
+  if(!state)return;
+  var now=Date.now();
+  $("ui-timer").textContent=fmtTime(state.endsAt-now);
+  $("ui-timer").classList.toggle("low",state.endsAt-now<60000&&state.phase!=="over");
+  $("ui-round").textContent="ラウンド "+Math.min(state.round,MAX_ROUND)+" / "+MAX_ROUND;
+  $("ui-conn").textContent = mode==="cpu" ? "🤖 CPU対戦" :
+    (now-lastSeen<15000 ? "🟢 接続中" : "🟡 相手の接続待ち");
+
+  var ph="";
+  state.players.forEach(function(p,i){
+    var isTurn=state.phase!=="over"&&((state.phase==="battle")||state.turn===i);
+    ph+='<div class="pcard'+(isTurn&&state.turn===i?" turn":"")+'">'
+      +'<div class="badge">'+(p.barrier?"🛡️":"")+(p.skip?"💤":"")+'</div>'
+      +'<div class="nm"><span class="dot'+i+'">●</span> '+esc(p.name)+(i===myIndex?"（あなた）":"")+'</div>'
+      +'<div class="score">'+score(p)+' <small>人生点</small></div>'
+      +'<div class="stats">💰'+p.money+'万円　⭐人気'+p.pop+'<br>❤️体力'+p.hp+'　📍'+p.pos+'マス'
+      +(p.salary?"　💼給料"+p.salary:"")+'<br>🃏手札'+p.cards.length+'枚</div></div>';
+  });
+  $("ui-players").innerHTML=ph;
+  placeTokens();
+
+  if(state.banner&&state.banner.seq!==lastBannerSeq){
+    lastBannerSeq=state.banner.seq;
+    $("banner-ic").textContent=state.banner.ic;
+    $("banner-t").textContent=state.banner.t;
+    $("banner-x").textContent=state.banner.x;
+    var bn=$("ui-banner"); bn.classList.remove("pop"); void bn.offsetWidth; bn.classList.add("pop");
+    if(state.banner.ic==="⚔️")beep(220,0.25);
+  }
+  if(state.seq!==lastDiceSeq){
+    lastDiceSeq=state.seq;
+    if(state.dice>0){
+      var dEl=$("ui-dice"); dEl.classList.remove("shake"); void dEl.offsetWidth; dEl.classList.add("shake");
+      var faces=[1,2,3,4,5,6],k=0;
+      var iv=setInterval(function(){ dEl.textContent=DICE_FACES[faces[k++%6]];
+        if(k>6){clearInterval(iv);dEl.textContent=DICE_FACES[state.dice];} },70);
+      beep(520,0.12);
+    }
+  }
+
+  var inBattle=state.phase==="battle";
+  $("ui-battle").classList.toggle("hidden",!inBattle);
+  $("ui-action").classList.toggle("hidden",inBattle||state.phase==="over");
+  if(inBattle&&state.battle){
+    var b=state.battle;
+    $("battle-title").textContent="⚔️ "+b.reason+"！";
+    $("battle-desc").textContent="勝てば相手から"+b.stake+"万円奪える。残り"+Math.max(0,Math.ceil((b.endsAt-now)/1000))+"秒以内に出せ！";
+    var mine=b.chosen[myIndex], theirs=b.chosen[1-myIndex];
+    $("battle-wait").textContent = mine
+      ? (theirs?"両者出した！":"出した！ 相手が出すのを待っています…")
+      : (theirs?"相手はもう出した！ 急げ！":"");
+    Array.prototype.forEach.call($("battle-btns").children,function(btn){
+      btn.disabled=mine||pending;
+      btn.classList.toggle("picked",myBattlePick!==null&&+btn.dataset.choice===myBattlePick);
+    });
+  }else{ myBattlePick=null; }
+
+  var myTurn=state.phase==="roll"&&state.turn===myIndex;
+  var rollBtn=$("btn-roll");
+  rollBtn.disabled=!myTurn||pending;
+  rollBtn.textContent = state.phase==="over" ? "対戦終了"
+    : myTurn ? "🎲 サイコロを振る（あなたの番）"
+    : "⏳ "+state.players[state.turn].name+" の番…";
+
+  var remain=state.phase==="battle"&&state.battle
+    ? (state.battle.endsAt-now)/BATTLE_MS
+    : (state.turnEndsAt-now)/TURN_MS;
+  $("ui-turnbar").style.width=Math.max(0,Math.min(100,remain*100))+"%";
+
+  var cards=state.players[myIndex].cards, ch="";
+  if(cards.length===0)ch='<div class="gcard" style="opacity:.6"><div class="ic">🃏</div><div class="cn">カードなし</div><div class="cd">カードマスで引ける</div></div>';
+  cards.forEach(function(id,i){
+    var c=CARDS[id]; if(!c)return;
+    ch+='<button class="gcard" data-card="'+i+'" '+((!myTurn||state.cardUsed||pending)?"disabled":"")+'>'
+      +'<div class="ic">'+c.ic+'</div><div class="cn">'+c.name+'</div><div class="cd">'+c.desc+'</div></button>';
+  });
+  $("ui-cards").innerHTML=ch;
+  Array.prototype.forEach.call($("ui-cards").querySelectorAll("[data-card]"),function(btn){
+    btn.addEventListener("click",function(){ doCard(+btn.dataset.card); });
+  });
+  $("cards-label").textContent="🃏 あなたのカード"+(state.cardUsed?"（このターンは使用済み）":"（自分の番に1枚だけ使える）");
+
+  $("ui-log").innerHTML=state.log.slice(-4).map(esc).join("<br>");
+
+  if(state.phase==="over"&&!resultShown){ resultShown=true; showResult(); }
+}
+function showResult(){
+  var w=state.winner;
+  $("res-trophy").textContent=w===-1?"🤝":(w===myIndex?"🏆":"💀");
+  $("res-title").textContent=w===-1?"引き分け！":(w===myIndex?"あなたの勝ち！":state.players[w].name+" の勝ち！");
+  $("res-sub").textContent=state.reason==="goal"?"ゴール到達で決着":state.reason==="round"?"12ラウンド終了で決着":"6分経過で決着";
+  var rows="";
+  [0,1].forEach(function(i){
+    var p=state.players[i];
+    rows+='<div class="rrow'+(w===i?" win":"")+'"><span>'+(i===0?"🐱":"🐶")+" "+esc(p.name)+'</span>'
+      +'<span>'+score(p)+'点（💰'+p.money+' ⭐'+p.pop+' ❤️'+p.hp+' 📍'+p.pos+'）</span></div>';
+  });
+  $("res-rows").innerHTML=rows;
+  $("btn-rematch").textContent = mode==="guest" ? "🔁 再戦を申し込む" : "🔁 もう一度対戦する";
+  $("ui-result").classList.remove("hidden");
+  beep(w===myIndex?880:330,0.4); buzz(w===myIndex?[80,60,160]:200);
+}
+
+/* ---------- actions ---------- */
+function afterHostChange(){
+  render();
+  if(mode==="host")broadcastState();
+  scheduleCpu();
+}
+function setPending(){ pending=true; setTimeout(function(){ if(pending){pending=false;render();} },6000); }
+function doRoll(){
+  if(!state||pending)return;
+  if(mode==="guest"){ setPending(); render(); send({t:"act",from:myId,kind:"roll"}); return; }
+  var r=applyRoll(state,myIndex,Date.now());
+  if(r.ok)afterHostChange();
+}
+function doCard(idx){
+  if(!state||pending)return;
+  if(mode==="guest"){ setPending(); render(); send({t:"act",from:myId,kind:"card",idx:idx}); return; }
+  var r=applyCard(state,myIndex,idx,Date.now());
+  if(!r.ok){ toast(r.error); return; }
+  beep(660,0.15); afterHostChange();
+}
+function doChoice(choice){
+  if(!state||state.phase!=="battle"||pending)return;
+  myBattlePick=choice; beep(440,0.12); buzz(40);
+  if(mode==="guest"){ setPending(); render(); send({t:"act",from:myId,kind:"choice",choice:choice}); return; }
+  applyBattleChoice(state,myIndex,choice,Date.now());
+  afterHostChange();
+}
+function scheduleCpu(){
+  if(mode!=="cpu"||!state||state.phase==="over"||cpuBusy)return;
+  if(state.phase==="battle"&&state.battle&&!state.battle.chosen[1]){
+    cpuBusy=true;
+    setTimeout(function(){ cpuBusy=false;
+      if(mode==="cpu"&&state&&state.phase==="battle"){
+        applyBattleChoice(state,1,Math.floor(Math.random()*3),Date.now()); afterHostChange(); }
+    },900+Math.random()*700);
+    return;
+  }
+  if(state.phase==="roll"&&state.turn===1){
+    cpuBusy=true;
+    setTimeout(function(){
+      if(mode!=="cpu"||!state||state.phase!=="roll"||state.turn!==1){cpuBusy=false;return;}
+      var ci=cpuCardIndex(state,1);
+      if(ci>=0&&!state.cardUsed){ applyCard(state,1,ci,Date.now()); render(); }
+      setTimeout(function(){ cpuBusy=false;
+        if(mode==="cpu"&&state&&state.phase==="roll"&&state.turn===1){
+          applyRoll(state,1,Date.now()); afterHostChange(); }
+      },750);
+    },900);
+  }
+}
+
+/* ---------- online (MQTT) ---------- */
+function topic(){ return "shimazu/battle-jinsei/v1/"+roomCode; }
+function send(obj){ if(client&&client.connected)client.publish(topic(),JSON.stringify(obj)); }
+function broadcastState(){
+  if(mode!=="host"||!state)return;
+  send({t:"state",from:myId,to:guestId,state:publicState(state,1)});
+}
+function connectMqtt(code,onReady,onFail){
+  var brokers=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+  var bi=0,done=false;
+  (function tryNext(){
+    if(bi>=brokers.length){ if(!done)onFail(); return; }
+    var url=brokers[bi++];
+    var c;
+    try{ c=mqtt.connect(url,{clientId:"bj-"+myId+"-"+Math.random().toString(36).slice(2,6),
+      connectTimeout:7000,reconnectPeriod:2500}); }
+    catch(e){ tryNext(); return; }
+    var timer=setTimeout(function(){ if(!done){ try{c.end(true);}catch(e){} tryNext(); } },8000);
+    c.on("connect",function(){
+      clearTimeout(timer);
+      if(done)return; done=true; client=c;
+      c.subscribe(topic(),function(){ onReady(); });
+    });
+    c.on("message",function(tp,payload){
+      var m; try{ m=JSON.parse(payload.toString()); }catch(e){ return; }
+      if(m.from===myId)return;
+      handleMessage(m);
+    });
+    c.on("error",function(){ if(!done){clearTimeout(timer);try{c.end(true);}catch(e){}tryNext();} });
+    c.on("reconnect",function(){ setTimeout(function(){
+      if(mode==="guest"&&!started)send({t:"join",from:myId,name:myName});
+      if(mode==="host"&&started)broadcastState();
+    },600); });
+  })();
+}
+function handleMessage(m){
+  lastSeen=Date.now();
+  if(m.t==="ping")return;
+  if(mode==="host"){
+    if(m.t==="join"){
+      if(started&&m.from!==guestId){ send({t:"full",from:myId,to:m.from}); return; }
+      if(!started){
+        guestId=m.from; guestName=(m.name||"相手").slice(0,8); started=true;
+        state=newGame([myName,guestName],Date.now());
+        resultShown=false; lastBannerSeq=0; lastDiceSeq=0;
+        show("scr-game"); buildBoard();
+        toast(guestName+" が入りました！ 対戦開始！"); buzz(120);
+      }
+      broadcastState(); render();
+    }
+    if(m.t==="act"&&started&&m.from===guestId&&state){
+      if(m.kind==="roll")applyRoll(state,1,Date.now());
+      else if(m.kind==="card"){ var r=applyCard(state,1,m.idx,Date.now());
+        if(!r.ok)send({t:"notice",from:myId,to:guestId,msg:r.error}); }
+      else if(m.kind==="choice")applyBattleChoice(state,1,m.choice,Date.now());
+      else if(m.kind==="rematch"){
+        state=newGame([myName,guestName],Date.now());
+        resultShown=false; lastBannerSeq=0; lastDiceSeq=0;
+        $("ui-result").classList.add("hidden"); toast("再戦開始！");
+      }
+      afterHostChange();
+    }
+  }else if(mode==="guest"){
+    if(m.t==="state"&&m.to===myId){
+      var wasOver=state&&state.phase==="over";
+      state=m.state; pending=false;
+      if(!started){ started=true; show("scr-game"); buildBoard();
+        toast("対戦開始！"); buzz(120); }
+      if(wasOver&&state.phase!=="over"){ resultShown=false; lastBannerSeq=0;
+        $("ui-result").classList.add("hidden"); }
+      if(state.phase==="roll"&&state.turn===myIndex)buzz(60);
+      render();
+    }
+    if(m.t==="full"&&m.to===myId){
+      $("home-err").textContent="その部屋はもう対戦中です。別のコードを聞いてください。";
+      cleanupOnline(); show("scr-home");
+    }
+    if(m.t==="notice"&&m.to===myId){ pending=false; toast(m.msg); render(); }
+  }
+}
+function startPing(){
+  clearInterval(pingTimer);
+  pingTimer=setInterval(function(){ send({t:"ping",from:myId}); },4000);
+}
+function cleanupOnline(){
+  clearInterval(pingTimer);
+  if(client){ try{client.end(true);}catch(e){} client=null; }
+  started=false; guestId=null; pending=false;
+}
+function makeCode(){
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";
+  for(var i=0;i<4;i++)s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function getName(){
+  var n=$("inp-name").value.trim().slice(0,8);
+  return n||"あなた";
+}
+
+/* ---------- tick ---------- */
+function renderTimers(){
+  if(!state)return;
+  var now=Date.now();
+  $("ui-timer").textContent=fmtTime(state.endsAt-now);
+  $("ui-timer").classList.toggle("low",state.endsAt-now<60000&&state.phase!=="over");
+  $("ui-conn").textContent = mode==="cpu" ? "🤖 CPU対戦" :
+    (now-lastSeen<15000 ? "🟢 接続中" : "🟡 相手の接続待ち");
+  var remain=state.phase==="battle"&&state.battle
+    ? (state.battle.endsAt-now)/BATTLE_MS : (state.turnEndsAt-now)/TURN_MS;
+  $("ui-turnbar").style.width=Math.max(0,Math.min(100,remain*100))+"%";
+  if(state.phase==="battle"&&state.battle){
+    $("battle-desc").textContent="勝てば相手から"+state.battle.stake+"万円奪える。残り"+
+      Math.max(0,Math.ceil((state.battle.endsAt-now)/1000))+"秒以内に出せ！";
+  }
+}
+function startTick(){
+  clearInterval(tickTimer);
+  tickTimer=setInterval(function(){
+    if(!state||$("scr-game").classList.contains("hidden"))return;
+    if(mode!=="guest"){
+      if(checkTimeouts(state,Date.now()))afterHostChange();
+      else renderTimers();
+    }else renderTimers();
+  },500);
+}
+
+/* ---------- wiring ---------- */
+$("btn-create").addEventListener("click",function(){
+  myName=getName(); mode="host"; myIndex=0; roomCode=makeCode();
+  $("home-err").textContent=""; $("lobby-code").textContent=roomCode;
+  $("lobby-msg").textContent="接続しています…";
+  show("scr-lobby");
+  connectMqtt(roomCode,function(){
+    $("lobby-msg").textContent="相手が入るのを待っています…";
+    lastSeen=Date.now(); startPing();
+  },function(){
+    $("home-err").textContent="接続できませんでした。電波の良い場所でもう一度お試しください。";
+    cleanupOnline(); show("scr-home");
+  });
+});
+$("btn-join").addEventListener("click",function(){
+  var code=$("inp-room").value.trim().toUpperCase();
+  if(code.length!==4){ $("home-err").textContent="4文字の部屋コードを入れてください。"; return; }
+  myName=getName(); mode="guest"; myIndex=1; roomCode=code;
+  $("home-err").textContent="接続しています…";
+  connectMqtt(code,function(){
+    $("home-err").textContent="部屋に入っています…相手の画面で始まります。";
+    lastSeen=Date.now(); startPing();
+    send({t:"join",from:myId,name:myName});
+    var tries=0;
+    var iv=setInterval(function(){
+      if(started||mode!=="guest"||++tries>6){clearInterval(iv);
+        if(!started&&mode==="guest")$("home-err").textContent="相手が見つかりません。コードを確認して、もう一度「入る」を押してください。";
+        return;}
+      send({t:"join",from:myId,name:myName});
+    },2500);
+  },function(){
+    $("home-err").textContent="接続できませんでした。電波の良い場所でもう一度お試しください。";
+    cleanupOnline();
+  });
+});
+$("btn-cpu").addEventListener("click",function(){
+  myName=getName(); mode="cpu"; myIndex=0;
+  state=newGame([myName,"CPU"],Date.now());
+  resultShown=false; lastBannerSeq=0; lastDiceSeq=0; started=true;
+  show("scr-game"); buildBoard(); render();
+});
+$("btn-share").addEventListener("click",function(){
+  var url=location.origin+location.pathname+"?room="+roomCode;
+  var text="バトル式人生ゲームで対戦しよう！ 部屋コードは "+roomCode+" です。 "+url;
+  if(navigator.share){ navigator.share({title:"バトル式人生ゲーム",text:text,url:url}).catch(function(){}); }
+  else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){toast("招待リンクをコピーしました");}); }
+  else toast("コード "+roomCode+" を伝えてください");
+});
+$("btn-cancel").addEventListener("click",function(){ cleanupOnline(); mode=null; show("scr-home"); });
+$("btn-roll").addEventListener("click",doRoll);
+Array.prototype.forEach.call($("battle-btns").children,function(btn){
+  btn.addEventListener("click",function(){ doChoice(+btn.dataset.choice); });
+});
+$("btn-rematch").addEventListener("click",function(){
+  if(mode==="guest"){ send({t:"act",from:myId,kind:"rematch"}); toast("再戦を申し込みました"); return; }
+  var names=mode==="cpu"?[myName,"CPU"]:[myName,guestName];
+  state=newGame(names,Date.now());
+  resultShown=false; lastBannerSeq=0; lastDiceSeq=0;
+  $("ui-result").classList.add("hidden");
+  afterHostChange();
+});
+$("btn-home").addEventListener("click",function(){
+  $("ui-result").classList.add("hidden"); cleanupOnline();
+  mode=null; state=null; show("scr-home");
+});
+$("btn-quit").addEventListener("click",function(){
+  cleanupOnline(); mode=null; state=null; show("scr-home");
+});
+(function init(){
+  var q=new URLSearchParams(location.search).get("room");
+  if(q){ $("inp-room").value=q.toUpperCase().slice(0,4);
+    $("home-err").textContent="名前を入れて「入る」を押してください。"; }
+  startTick();
+})();
+</script>
+</body>
+</html>
