@@ -125,7 +125,7 @@
 
   /* ===== v2: 3D map & dice ===== */
   .boardbox{perspective:950px;padding:22px 10px 4px;overflow:visible}
-  #btn-view{position:absolute;top:6px;right:8px;z-index:8;font-size:12px;font-weight:900;
+  #btn-view{position:absolute;top:6px;right:8px;z-index:12;font-size:12px;font-weight:900;
     padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.9);color:#3b1163}
   .board{transform:rotateX(40deg);transform-style:preserve-3d;transition:transform .7s ease}
   .boardbox.flat .board{transform:rotateX(0deg)}
@@ -222,8 +222,8 @@
   .cell .deco{width:44px;height:44px;left:50%;right:auto;top:-24px;margin-left:-22px;
     display:flex;align-items:flex-end;justify-content:center}
   .cell .deco svg{width:44px;height:44px;filter:drop-shadow(0 6px 5px rgba(20,40,20,.45))}
-  .cell.built .deco{width:52px;height:52px;top:-32px;margin-left:-26px}
-  .cell.built .deco svg{width:52px;height:52px}
+  .cell.built .deco{width:58px;height:58px;top:-38px;margin-left:-29px}
+  .cell.built .deco svg{width:58px;height:58px}
   .cell.built.lv2 .deco{width:60px;height:60px;top:-40px;margin-left:-30px}
   .cell.built.lv2 .deco svg{width:60px;height:60px}
   #catframe{position:absolute;inset:0;pointer-events:none;z-index:9;opacity:0;transition:opacity .5s;
@@ -267,15 +267,54 @@
   @keyframes rollPulse{0%,100%{box-shadow:0 6px 0 #b97a1e,0 0 0 0 rgba(255,213,77,.7)}
     50%{box-shadow:0 6px 0 #b97a1e,0 0 0 12px rgba(255,213,77,0)}}
   .boardbox.catview .token{transform:translate(-50%,-80%) translateZ(36px) rotateX(-52deg)}
-  .boardbox.catview .board{transform:rotateX(52deg) scale(1.3)}
+  .boardbox.catview .board{transform:rotateX(52deg) scale(1.22)}
+
+  /* ===== v5 realism ===== */
+  .birds{position:absolute;left:0;right:0;top:20px;width:100%;height:110px}
+  .cloud{background:radial-gradient(ellipse at 40% 35%,#ffffff 0%,#eef4fa 55%,#cfdde9 100%);
+    box-shadow:0 10px 22px rgba(90,120,150,.28)}
+  .boardbox::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:18px;
+    opacity:.16;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .boardbox.catview::before{content:"";position:absolute;left:0;right:0;top:0;height:34%;z-index:4;pointer-events:none;
+    background:linear-gradient(180deg,rgba(210,230,245,.55),rgba(210,230,245,0))}
+  .cell{box-shadow:0 7px 0 rgba(60,45,30,.35),0 14px 18px rgba(25,45,25,.4),inset 0 1px 0 rgba(255,255,255,.65)}
+  .ear{border-bottom-color:#3a2c26}
+  .ear::before{content:"";position:absolute;left:-30px;top:8px;border-left:30px solid transparent;
+    border-right:30px solid transparent;border-bottom:50px solid rgba(96,72,58,.55)}
+  #catnose{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);width:150px;height:64px;
+    background:radial-gradient(ellipse at 50% 20%,rgba(250,244,238,.95),rgba(214,196,182,.9) 70%,rgba(160,138,120,.0));
+    border-radius:50%;filter:blur(.4px)}
+  #catnose::before{content:"";position:absolute;left:50%;top:8px;transform:translateX(-50%);
+    border-left:13px solid transparent;border-right:13px solid transparent;border-top:11px solid #d97b8f;
+    filter:drop-shadow(0 2px 2px rgba(120,60,70,.5))}
+  #catpaw{font-size:0;width:92px;height:104px;border-radius:48% 48% 44% 44%;
+    background:radial-gradient(ellipse at 42% 30%,#6b5546,#3a2c26 72%);
+    box-shadow:inset 0 -14px 24px rgba(0,0,0,.45),0 10px 18px rgba(0,0,0,.4)}
+  #catpaw::before{content:"";position:absolute;left:50%;top:44px;transform:translateX(-50%);
+    width:38px;height:30px;border-radius:50% 50% 46% 46%;background:radial-gradient(ellipse at 40% 32%,#f2a7b8,#cf7189 75%)}
+  #catpaw::after{content:"";position:absolute;left:12px;top:16px;width:17px;height:22px;border-radius:50%;
+    background:radial-gradient(ellipse at 40% 32%,#f2a7b8,#cf7189 75%);
+    box-shadow:22px -8px 0 #e292a6,44px -8px 0 #e292a6,64px 2px 0 #e292a6}
 </style>
 </head>
 <body>
 <div id="scenery" aria-hidden="true">
   <div class="sun"></div>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <svg class="birds" viewBox="0 0 1000 120" preserveAspectRatio="none">
+    <g stroke="#33506e" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7">
+      <path d="M180,40 q10,-10 20,0 q10,-10 20,0"/><path d="M260,64 q8,-8 16,0 q8,-8 16,0"/>
+      <path d="M720,34 q10,-10 20,0 q10,-10 20,0"/><path d="M800,58 q7,-7 14,0 q7,-7 14,0"/>
+    </g>
+  </svg>
   <svg class="skyline" viewBox="0 0 1000 220" preserveAspectRatio="none">
-    <path d="M0,220 L0,150 L120,90 L240,140 L360,70 L500,130 L640,80 L780,140 L900,95 L1000,140 L1000,220 Z" fill="#5b7fa6" opacity=".55"/>
+    <defs><linearGradient id="mtg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d9cc0"/><stop offset="1" stop-color="#4a6a8f"/></linearGradient></defs>
+    <path d="M0,220 L0,150 L120,90 L240,140 L360,70 L500,130 L640,80 L780,140 L900,95 L1000,140 L1000,220 Z" fill="url(#mtg)" opacity=".75"/>
+    <path d="M100,102 L120,90 L142,103 L130,108 L120,101 L110,109 Z" fill="#ffffff" opacity=".9"/>
+    <path d="M338,84 L360,70 L384,85 L370,90 L359,82 L348,91 Z" fill="#ffffff" opacity=".9"/>
+    <path d="M620,92 L640,80 L662,93 L650,98 L640,91 L630,99 Z" fill="#ffffff" opacity=".85"/>
     <path d="M0,220 L0,180 L90,180 L90,120 L150,120 L150,180 L230,180 L230,100 L300,100 L300,180 L390,180 L390,135 L460,135 L460,180 L560,180 L560,110 L640,110 L640,180 L730,180 L730,145 L810,145 L810,180 L900,180 L900,125 L960,125 L960,180 L1000,180 L1000,220 Z" fill="#2e3d5c" opacity=".8"/>
     <g fill="#ffd98a" opacity=".9">
       <rect x="105" y="135" width="10" height="14"/><rect x="250" y="120" width="10" height="14"/>
@@ -348,7 +387,7 @@
         <div class="ear ear-l"></div><div class="ear ear-r"></div>
         <div class="whiskers wl"><i></i><i></i><i></i></div>
         <div class="whiskers wr"><i></i><i></i><i></i></div>
-        <div id="catpaw">🐾</div>
+        <div id="catnose"></div><div id="catpaw"></div>
       </div>
       <div class="board" id="ui-board"></div>
       <div class="token" id="tok0" style="background:#ff5e8a"></div>
@@ -1025,35 +1064,61 @@ var TYPE_COLORS={lot:"#a9cc8d",battle:"#d9a08a",goal:"#e8d9ae",start:"#bcd6ea",
   choice:"#f2d7c9",card:"#d8cdea",chance:"#f5e3a8",healfull:"#bfe3d8",treasure:"#f0dfae"};
 function cellRC(pos){return{row:Math.floor(pos/COLS),col:pos%COLS};}
 function buildingSVG(spec,owner,level){
-  var roofs=["#b85450","#4a6fa5","#5d8a5a","#8a5a9e","#c47b3a","#3a7d8c"];
-  var walls=["#f3e2c7","#e8eef5","#f7ead9","#efe3f0","#f5e8d5","#e2f0ea"];
+  var roofs=["#9e4a44","#46648c","#54784f","#7a548c","#b06c34","#336b7a"];
+  var walls=["#f0dfc2","#e3eaf2","#f4e6cf","#eadff0","#f2e2c8","#ddefe4"];
   var h=0;for(var i=0;i<spec.name.length;i++)h+=spec.name.charCodeAt(i);
   var roof=roofs[h%roofs.length],wall=walls[h%walls.length];
   var floors=(spec.cost>=400?3:spec.cost>=250?2:1)+(level>=2?1:0);
-  var bh=14+floors*11,by=58-bh;
+  var bh=13+floors*10.5,by=57-bh;
   var wins="";
   for(var f=0;f<floors;f++)for(var w=0;w<2;w++){
-    wins+='<rect x="'+(20+w*13)+'" y="'+(by+6+f*11)+'" width="8" height="8" rx="1.5" fill="#ffe9a8" stroke="#8a7a5a" stroke-width="1"/>';
+    var wx=19+w*12,wy=by+5+f*10.5;
+    wins+='<rect x="'+wx+'" y="'+wy+'" width="8.5" height="8" rx="1" fill="#bcd9ea" stroke="#6a5a44" stroke-width="1.1"/>'
+      +'<path d="M'+wx+' '+(wy+8)+' L'+(wx+5)+' '+wy+' L'+(wx+8.5)+' '+wy+' L'+(wx+3.5)+' '+(wy+8)+' Z" fill="rgba(255,255,255,.55)"/>'
+      +'<rect x="'+(wx-0.8)+'" y="'+(wy+8)+'" width="10" height="1.6" fill="#8a7a5f"/>';
   }
+  var extra="";
+  if(spec.name==="工場")extra='<rect x="40" y="'+(by-16)+'" width="6" height="18" fill="#9a8a7a" stroke="#6a5a4a"/>'
+    +'<circle cx="43" cy="'+(by-20)+'" r="4" fill="rgba(240,244,248,.85)"/><circle cx="47" cy="'+(by-26)+'" r="5" fill="rgba(240,244,248,.6)"/>';
+  if(spec.name==="診療所")extra='<path d="M43 '+(by+3)+' h3 v3 h3 v3 h-3 v3 h-3 v-3 h-3 v-3 h3 Z" fill="#d94f4f"/>';
+  if(spec.name==="学校")extra='<circle cx="30" cy="'+(by+6)+'" r="4.5" fill="#fff" stroke="#6a5a44"/><path d="M30 '+(by+6)+' L30 '+(by+3)+' M30 '+(by+6)+' L32.5 '+(by+7)+'" stroke="#333" stroke-width="1.2"/>';
+  if(["店","カフェ","パン屋","市場"].indexOf(spec.name)>=0)
+    extra='<path d="M14 44 L46 44 L49 50 L11 50 Z" fill="'+roof+'" opacity=".9"/>'
+      +'<path d="M19 44 L21 50 M27 44 L28 50 M35 44 L35 50 M43 44 L41 50" stroke="rgba(255,255,255,.75)" stroke-width="2.4"/>';
+  if(spec.name==="劇場")extra='<rect x="15" y="40" width="30" height="7" rx="2" fill="#3a2c4a"/>'
+    +'<circle cx="19" cy="43.5" r="1.6" fill="#ffd54d"/><circle cx="26" cy="43.5" r="1.6" fill="#ffd54d"/>'
+    +'<circle cx="34" cy="43.5" r="1.6" fill="#ffd54d"/><circle cx="41" cy="43.5" r="1.6" fill="#ffd54d"/>';
   var flag=owner===0?"#ff5e8a":"#2ea6ff";
   return '<svg viewBox="0 0 60 60">'
-    +'<ellipse cx="30" cy="57" rx="20" ry="3.5" fill="rgba(20,40,20,.35)"/>'
-    +'<rect x="15" y="'+by+'" width="30" height="'+bh+'" rx="2" fill="'+wall+'" stroke="rgba(60,45,30,.5)"/>'
-    +'<polygon points="11,'+(by+2)+' 30,'+(by-13)+' 49,'+(by+2)+'" fill="'+roof+'" stroke="rgba(60,30,20,.45)"/>'
-    +wins
-    +'<rect x="26" y="46" width="8" height="12" rx="2" fill="#7a5230"/>'
-    +'<line x1="30" y1="'+(by-13)+'" x2="30" y2="'+(by-22)+'" stroke="#5a4632" stroke-width="2"/>'
-    +'<polygon points="30,'+(by-22)+' 42,'+(by-19)+' 30,'+(by-16)+'" fill="'+flag+'"/>'
-    +'<text x="30" y="'+(by-1)+'" font-size="11" text-anchor="middle">'+spec.ic+'</text>'
+    +'<ellipse cx="31" cy="57.5" rx="21" ry="3.4" fill="rgba(20,40,20,.38)"/>'
+    +'<polygon points="44,'+by+' 52,'+(by-5)+' 52,52 44,57" fill="rgba(0,0,0,.20)"/>'
+    +'<rect x="14" y="'+by+'" width="30" height="'+bh+'" fill="'+wall+'" stroke="rgba(70,52,34,.55)"/>'
+    +'<rect x="14" y="'+(by+bh-3)+'" width="30" height="3" fill="rgba(90,75,60,.45)"/>'
+    +'<polygon points="44,'+by+' 52,'+(by-5)+' 38,'+(by-15)+' 30,'+(by-10)+'" fill="rgba(0,0,0,.28)"/>'
+    +'<polygon points="10,'+(by+1)+' 30,'+(by-12)+' 48,'+(by+1)+'" fill="'+roof+'" stroke="rgba(60,30,20,.5)"/>'
+    +'<path d="M16 '+(by-2.5)+' L42 '+(by-2.5)+' M21 '+(by-6)+' L38 '+(by-6)+'" stroke="rgba(0,0,0,.22)" stroke-width="1.3"/>'
+    +extra+wins
+    +'<rect x="26" y="45" width="8" height="12" rx="1.5" fill="#6e4a2c" stroke="#4e3319"/>'
+    +'<circle cx="32.4" cy="51" r="1.1" fill="#ffd98a"/>'
+    +'<circle cx="11" cy="53" r="5" fill="#4c7a3e"/><circle cx="15" cy="55" r="4" fill="#5d8f4b"/>'
+    +'<circle cx="49" cy="54" r="4.5" fill="#4c7a3e"/>'
+    +'<line x1="30" y1="'+(by-12)+'" x2="30" y2="'+(by-21)+'" stroke="#5a4632" stroke-width="2"/>'
+    +'<polygon points="30,'+(by-21)+' 42,'+(by-18)+' 30,'+(by-15)+'" fill="'+flag+'"/>'
+    +'<text x="30" y="'+(by+1)+'" font-size="10.5" text-anchor="middle">'+spec.ic+'</text>'
     +'</svg>';
 }
 function lotSVG(spec){
   return '<svg viewBox="0 0 60 60">'
-    +'<ellipse cx="30" cy="56" rx="18" ry="3" fill="rgba(20,40,20,.3)"/>'
-    +'<path d="M10 56 Q14 44 18 56 M42 56 Q46 42 50 56 M24 56 Q27 47 30 56" stroke="#4c7a3e" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    +'<rect x="28" y="30" width="4" height="24" fill="#8a6a42"/>'
-    +'<rect x="14" y="12" width="32" height="20" rx="3" fill="#fff7e0" stroke="#8a6a42" stroke-width="2"/>'
-    +'<text x="30" y="27" font-size="14" text-anchor="middle">'+spec.ic+'</text>'
+    +'<ellipse cx="30" cy="56.5" rx="20" ry="3.2" fill="rgba(20,40,20,.32)"/>'
+    +'<rect x="7" y="40" width="3" height="15" fill="#6e4a2c"/>'
+    +'<circle cx="8.5" cy="34" r="9" fill="#4c7a3e"/><circle cx="4" cy="39" r="6" fill="#5d8f4b"/>'
+    +'<circle cx="13" cy="39" r="6.5" fill="#3f6b34"/><circle cx="8" cy="30" r="5" fill="#6da354"/>'
+    +'<path d="M38 56 Q41 45 44 56 M46 56 Q49 43 52 56 M20 56 Q22 48 25 56" stroke="#4c7a3e" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    +'<path d="M36 52 h18 M38 48 v7 M44 48 v7 M50 48 v7" stroke="#a98a5f" stroke-width="2.2"/>'
+    +'<rect x="28" y="29" width="4" height="25" fill="#7a5a38"/>'
+    +'<rect x="14" y="10" width="32" height="21" rx="3" fill="#fff7e0" stroke="#8a6a42" stroke-width="2"/>'
+    +'<path d="M14 16 h32" stroke="#e3d3ae" stroke-width="2"/>'
+    +'<text x="30" y="26.5" font-size="14" text-anchor="middle">'+spec.ic+'</text>'
     +'</svg>';
 }
 function castleSVG(){
@@ -1077,7 +1142,7 @@ function buildBoard(){
     var a=cellRC(e[0]),c=cellRC(e[1]);
     svg+='<line x1="'+((a.col+0.5)*100)+'" y1="'+((a.row+0.5)*100)
       +'" x2="'+((c.col+0.5)*100)+'" y2="'+((c.row+0.5)*100)
-      +'" stroke="#8a93a3" stroke-width="35" stroke-linecap="round"/>';
+      +'" stroke="#c9ccd2" stroke-width="37" stroke-linecap="round"/>';
   });
   EDGES.forEach(function(e){
     var a=cellRC(e[0]),c=cellRC(e[1]);
@@ -1087,6 +1152,11 @@ function buildBoard(){
       +'<line x1="'+((a.col+0.5)*100)+'" y1="'+((a.row+0.5)*100)
       +'" x2="'+((c.col+0.5)*100)+'" y2="'+((c.row+0.5)*100)
       +'" stroke="#f8fafc" stroke-width="3" stroke-dasharray="11 13" stroke-linecap="round"/>';
+  });
+  EDGES.forEach(function(e){
+    var a=cellRC(e[0]),c=cellRC(e[1]);
+    svg+='<circle cx="'+(((a.col+c.col)/2+0.5)*100)+'" cy="'+(((a.row+c.row)/2+0.5)*100)
+      +'" r="6" fill="#565f6e" stroke="#39414f" stroke-width="2"/>';
   });
   svg+='</svg>';
   b.insertAdjacentHTML("beforeend",svg);
@@ -1116,7 +1186,7 @@ function sizeBoardBox(){
 function placeTokens(){
   [0,1].forEach(function(i){
     var rc=cellRC(displayedPos[i]),t=$("tok"+i);
-    t.style.left=((rc.col+0.5)/COLS*100+(i===0?-2.4:2.4))+"%";
+    t.style.left=((rc.col+0.5)/COLS*100+(i===0?-3.4:3.4))+"%";
     t.style.top=((rc.row+0.5)/ROWS*100)+"%";
     t.style.zIndex=10+rc.row;
   });
@@ -1278,7 +1348,7 @@ function render(){
       +'<div class="nm"><span class="dot'+i+'">●</span> '+esc(p.name)+(i===myIndex?"（あなた）":"")+'</div>'
       +'<div class="score">'+score(state,i)+' <small>人生点</small></div>'
       +'<div class="stats">💰'+p.money+'万円　⭐人気'+p.pop+'<br>❤️体力'+p.hp
-      +'　🏘️建物'+buildingCount(state,i)+'棟<br>🏦収入'+(p.salary+buildingIncome(state,i).income)
+      +'　🏘️'+'🏠'.repeat(Math.min(3,buildingCount(state,i)))+'⬜'.repeat(Math.max(0,3-buildingCount(state,i)))+' '+buildingCount(state,i)+'/3棟<br>🏦収入'+(p.salary+buildingIncome(state,i).income)
       +'万円/ターン　🃏'+p.cards.length+'枚</div></div>';
   });
   $("ui-players").innerHTML=ph;
@@ -1770,9 +1840,9 @@ function updateCamera(){
   var W=board.offsetWidth,H=board.offsetHeight;
   var tx=(0.5-(rc.col+0.5)/COLS)*W*0.8;
   var ty=(0.60-(rc.row+0.5)/ROWS)*H*0.55;
-  tx=Math.max(-W*0.32,Math.min(W*0.32,tx));
+  tx=Math.max(-W*0.26,Math.min(W*0.26,tx));
   ty=Math.max(-H*0.26,Math.min(H*0.26,ty));
-  board.style.transform="translate("+tx+"px,"+ty+"px) rotateX(52deg) scale(1.3)";
+  board.style.transform="translate("+tx+"px,"+ty+"px) rotateX(52deg) scale(1.22)";
 }
 $("btn-help").addEventListener("click",function(){$("ui-help").classList.remove("hidden");});
 $("btn-help-close").addEventListener("click",function(){
