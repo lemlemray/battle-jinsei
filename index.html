@@ -122,6 +122,55 @@
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#3b1163;font-weight:900;
     padding:11px 20px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:20;font-size:14px}
   .foot{text-align:center;font-size:11.5px;color:#b9cdea;margin-top:14px;line-height:1.6}
+
+  /* ===== v2: 3D map & dice ===== */
+  .boardbox{perspective:950px;padding:22px 10px 4px;overflow:visible}
+  #btn-view{position:absolute;top:6px;right:8px;z-index:8;font-size:12px;font-weight:900;
+    padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.9);color:#3b1163}
+  .board{transform:rotateX(47deg);transform-style:preserve-3d;transition:transform .7s ease}
+  .boardbox.flat .board{transform:rotateX(0deg)}
+  .cell{aspect-ratio:1.02;transform-style:preserve-3d;border-radius:10px;
+    box-shadow:0 6px 0 rgba(20,8,50,.5),0 12px 16px rgba(0,0,0,.35)}
+  .cell .ic3d{transform:translateZ(16px);font-size:19px;line-height:1.1;
+    filter:drop-shadow(0 4px 3px rgba(0,0,0,.4))}
+  .cell .lb{transform:translateZ(8px);font-size:9.5px}
+  .cell .deco{position:absolute;right:0;top:-9px;font-size:18px;transform:translateZ(28px);
+    filter:drop-shadow(0 6px 4px rgba(0,0,0,.45));pointer-events:none;z-index:2}
+  .cell.trail{outline:3px solid #ffffff;outline-offset:-3px;filter:brightness(1.22) saturate(1.3)}
+  .cell.battle{animation:battleGlow 1.6s ease-in-out infinite}
+  @keyframes battleGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+  .token{width:36px;height:36px;background:transparent;border:none;box-shadow:none;
+    transform:translate(-50%,-80%) translateZ(34px) rotateX(-47deg);
+    transition:left .27s ease,top .27s ease,transform .7s ease}
+  .boardbox.flat .token{transform:translate(-50%,-80%) translateZ(2px) rotateX(0deg)}
+  .token .pawn{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:20px;border:3px solid #fff;box-shadow:0 8px 14px rgba(0,0,0,.5),inset 0 -6px 10px rgba(0,0,0,.3)}
+  .token .base{position:absolute;left:50%;bottom:-7px;width:30px;height:9px;border-radius:50%;
+    background:rgba(0,0,0,.4);transform:translateX(-50%);filter:blur(1.5px)}
+  .token.hopping .pawn{animation:hop .27s ease}
+  @keyframes hop{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-17px) scale(1.12)}100%{transform:translateY(0) scale(1)}}
+  .choicebox{background:linear-gradient(160deg,rgba(255,213,77,.35),rgba(59,17,99,.55));border:2px solid #ffd54d;
+    border-radius:18px;padding:14px;margin-bottom:10px;text-align:center}
+  .choicebox h2{margin:0 0 4px;font-size:21px}
+  .choicebox p{margin:0 0 12px;font-size:13.5px;font-weight:700;color:#fff3c4}
+  .choicebox button{display:block;width:100%;text-align:left;background:#fff;color:#3b1163;border-radius:14px;
+    padding:13px 15px;margin-bottom:9px;box-shadow:0 5px 0 rgba(0,0,0,.35);font-size:16px}
+  .choicebox button small{display:block;font-size:12px;font-weight:700;color:#6b4a8a;margin-top:2px}
+  /* 3D dice */
+  .dice{flex:0 0 88px;height:88px;background:transparent;box-shadow:none;perspective:620px;
+    display:flex;align-items:center;justify-content:center;position:relative}
+  .dice::after{content:"";position:absolute;left:50%;bottom:2px;width:58px;height:13px;border-radius:50%;
+    background:rgba(0,0,0,.45);transform:translateX(-50%);filter:blur(3px)}
+  .cube{width:56px;height:56px;position:relative;transform-style:preserve-3d;z-index:1;
+    transform:rotateX(-14deg) rotateY(18deg)}
+  .face{position:absolute;inset:0;background:linear-gradient(145deg,#ffffff,#dbe4f2);border-radius:13px;
+    border:2px solid #aebbd2;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    padding:8px;box-shadow:inset 0 0 14px rgba(43,26,77,.18)}
+  .pip{width:11px;height:11px;border-radius:50%;background:#2b1a4d;place-self:center;
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.6)}
+  .pip.red{background:#e63950;width:15px;height:15px}
+  #ui-confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+  .confetti{position:absolute;top:-16px;width:9px;height:15px;border-radius:2px;opacity:.95}
 </style>
 </head>
 <body>
@@ -137,7 +186,7 @@
       <div class="tok b" style="background:#2ea6ff">🐶</div>
     </div>
     <div class="rules">
-      <div class="rule"><div class="ic">🎲</div><p>サイコロで人生を進む。就職・結婚・大ヒットで人生点を稼げ</p></div>
+      <div class="rule"><div class="ic">🎲</div><p>立体マップをサイコロで進む。選択イベント・ワープ・宝くじなどマスは多彩</p></div>
       <div class="rule"><div class="ic">✊✌️✋</div><p>決闘マスと運命の決闘では、2台同時にじゃんけん。勝てば相手から奪える</p></div>
       <div class="rule"><div class="ic">🃏</div><p>強奪・妨害・逆転カードで相手の人生を壊せ。6分で勝敗が決まる</p></div>
     </div>
@@ -175,7 +224,8 @@
       <div class="conn" id="ui-conn"></div>
     </div>
     <div class="players" id="ui-players"></div>
-    <div class="boardbox">
+    <div class="boardbox" id="ui-boardbox">
+      <button id="btn-view" title="立体／平面の切り替え">🧊 立体</button>
       <div class="board" id="ui-board"></div>
       <div class="token" id="tok0" style="background:#ff5e8a"></div>
       <div class="token" id="tok1" style="background:#2ea6ff"></div>
@@ -197,8 +247,14 @@
       <p id="battle-wait" style="margin:12px 0 0"></p>
     </div>
 
+    <div class="choicebox hidden" id="ui-choice">
+      <h2 id="choice-title">イベント</h2>
+      <p id="choice-desc"></p>
+      <div id="choice-btns"></div>
+    </div>
+
     <div class="action" id="ui-action">
-      <div class="dice" id="ui-dice">🎲</div>
+      <div class="dice" id="ui-dice"><div class="cube" id="ui-cube"></div></div>
       <button class="btn-roll" id="btn-roll">🎲 サイコロを振る</button>
     </div>
 
@@ -220,48 +276,57 @@
   </div>
 </div>
 <div class="toast hidden" id="ui-toast"></div>
+<div id="ui-confetti"></div>
 
 <script id="engine">
 "use strict";
 /* ===== バトル式人生ゲーム エンジン（DOMなし・テスト可能） ===== */
 var GOAL = 35, GAME_MS = 6*60*1000, TURN_MS = 25000, BATTLE_MS = 12000, MAX_ROUND = 12;
 var BOARD = [
- {ic:"🏁",lb:"スタート",type:"start"},
- {ic:"🌸",lb:"青春",fx:{pop:3},msg:"青春を謳歌した！ 人気+3"},
+ {ic:"🏁",lb:"スタート",type:"start",deco:"🚩"},
+ {ic:"🌸",lb:"青春",fx:{pop:3},msg:"青春を謳歌した！ 人気+3",deco:"🌳"},
  {ic:"🍔",lb:"バイト",fx:{money:150},msg:"バイトで150万円稼いだ！"},
- {ic:"💘",lb:"恋愛",fx:{pop:5},msg:"恋が実った！ 人気+5"},
- {ic:"🌙",lb:"徹夜",fx:{hp:-15,money:100},msg:"徹夜で稼いだが体がボロボロ… 体力-15・100万円"},
+ {ic:"💘",lb:"恋愛",type:"choice",title:"恋愛イベント",options:[
+   {label:"💌 告白する",desc:"成功すれば人気+8、失敗すれば体力-15",gamble:{p:0.6,win:{pop:8},winMsg:"告白成功！ 人気+8",lose:{hp:-15},loseMsg:"振られた… 体力-15"}},
+   {label:"🌙 見守る",desc:"人気+2・体力+10",fx:{pop:2,hp:10},msg:"静かに見守った。人気+2・体力+10"}]},
+ {ic:"🎲",lb:"もう1回",type:"extra",msg:"もう一度サイコロを振れる！"},
  {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
- {ic:"💼",lb:"就職",fx:{money:200,salary:50},msg:"就職決定！ 200万円＋毎ターン給料50万円"},
- {ic:"🏠",lb:"家賃",fx:{money:-150},msg:"家賃を払った… -150万円"},
- {ic:"💪",lb:"ジム",fx:{hp:25},msg:"ジムで鍛えた！ 体力+25"},
- {ic:"⚔️",lb:"決闘",type:"battle",stake:200,msg:"決闘マス！"},
- {ic:"📈",lb:"昇進",fx:{money:300,salary:30},msg:"昇進した！ 300万円＋給料+30万円"},
- {ic:"🤒",lb:"病気",fx:{hp:-25,money:-100},msg:"病気で入院… 体力-25・-100万円"},
- {ic:"💍",lb:"結婚",fx:{pop:8,money:-200},msg:"結婚式！ 人気+8・-200万円"},
- {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
+ {ic:"💼",lb:"就職",fx:{money:200,salary:50},msg:"就職決定！ 200万円＋毎ターン給料50万円",deco:"🏢"},
+ {ic:"🏠",lb:"家賃",fx:{money:-150},msg:"家賃を払った… -150万円",deco:"🏠"},
+ {ic:"♨️",lb:"温泉",type:"healfull",msg:"温泉で全回復！ 体力100",deco:"♨️"},
+ {ic:"⚔️",lb:"決闘",type:"battle",stake:200,msg:"決闘マス！",deco:"🏟️"},
+ {ic:"📈",lb:"昇進",fx:{money:300,salary:30},msg:"昇進した！ 300万円＋給料+30万円",deco:"🏢"},
+ {ic:"🌀",lb:"ワープ",type:"warp",delta:4,msg:"ワープゾーン！ 4マス先へ飛んだ！"},
+ {ic:"💍",lb:"結婚",type:"choice",title:"結婚イベント",options:[
+   {label:"💒 盛大な式",desc:"-300万円・人気+12",fx:{money:-300,pop:12},msg:"盛大な結婚式！ 人気+12"},
+   {label:"🏖️ 二人で旅行",desc:"-100万円・体力+30・人気+4",fx:{money:-100,hp:30,pop:4},msg:"新婚旅行！ 体力+30・人気+4"}]},
+ {ic:"🛒",lb:"カード屋",type:"choice",title:"カード屋",options:[
+   {label:"🃏 200万円で買う",desc:"カードを1枚買う",fx:{money:-200},card:true,msg:"カードを買った！"},
+   {label:"🚶 買わない",desc:"何も起きない",fx:{},msg:"カード屋を通り過ぎた"}]},
  {ic:"🎰",lb:"投資",type:"chance",msg:"投資に挑戦！"},
- {ic:"🏖️",lb:"休暇",fx:{hp:40,money:-100},msg:"南の島で休暇！ 体力+40・-100万円"},
- {ic:"⚔️",lb:"決闘",type:"battle",stake:200,msg:"決闘マス！"},
- {ic:"🚀",lb:"起業",fx:{money:-300,salary:100,pop:5},msg:"起業した！ -300万円・給料+100万円・人気+5"},
- {ic:"📰",lb:"スキャンダル",fx:{pop:-6,money:-150},msg:"スキャンダル発覚！ 人気-6・-150万円"},
- {ic:"🎁",lb:"ボーナス",fx:{money:400},msg:"ボーナス支給！ 400万円"},
- {ic:"👶",lb:"子育て",fx:{pop:6,hp:-15,money:-200},msg:"子育て奮闘中！ 人気+6・体力-15・-200万円"},
+ {ic:"🔄",lb:"入れ替え",type:"swappos",msg:"相手と位置が入れ替わった！"},
+ {ic:"⚔️",lb:"決闘",type:"battle",stake:200,msg:"決闘マス！",deco:"🏟️"},
+ {ic:"🚀",lb:"起業",type:"choice",title:"起業イベント",options:[
+   {label:"🔥 全力起業",desc:"-300万円・給料+120万円・人気+5",fx:{money:-300,salary:120,pop:5},msg:"全力で起業！ 給料+120万円"},
+   {label:"🌱 副業から",desc:"200万円・給料+40万円",fx:{money:200,salary:40},msg:"副業から始めた。200万円・給料+40万円"}]},
+ {ic:"🎟️",lb:"宝くじ",type:"lottery",msg:"宝くじを買った！"},
+ {ic:"🎁",lb:"給料日",type:"salaryday",msg:"給料日！"},
+ {ic:"👶",lb:"子育て",fx:{pop:6,hp:-15,money:-200},msg:"子育て奮闘中！ 人気+6・体力-15・-200万円",deco:"🏠"},
+ {ic:"🔮",lb:"占い",type:"bonusdice",n:2,msg:"占い師「次のサイコロは+2される」"},
+ {ic:"🏡",lb:"マイホーム",fx:{money:-500,pop:10,hp:10},msg:"マイホーム購入！ -500万円・人気+10",deco:"🏡"},
+ {ic:"🕳️",lb:"落とし穴",type:"warp",delta:-5,msg:"落とし穴！ 5マス戻された…"},
+ {ic:"⚔️",lb:"決闘",type:"battle",stake:300,msg:"決闘マス！ 賭け金アップ！",deco:"🏟️"},
+ {ic:"🌟",lb:"大ヒット",fx:{money:600,pop:8},msg:"大ヒット！ 600万円・人気+8",deco:"🎤"},
+ {ic:"🧾",lb:"税金",type:"tax",msg:"税金の支払い！"},
+ {ic:"✈️",lb:"世界旅行",fx:{hp:30,pop:4,money:-150},msg:"世界旅行！ 体力+30・人気+4・-150万円",deco:"🗼"},
+ {ic:"💤",lb:"1回休み",type:"skipnext",msg:"疲れて倒れた… 次の番はお休み"},
  {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
- {ic:"🏡",lb:"マイホーム",fx:{money:-500,pop:10,hp:10},msg:"マイホーム購入！ -500万円・人気+10"},
- {ic:"😵",lb:"過労",fx:{hp:-30},msg:"過労で倒れた… 体力-30"},
- {ic:"⚔️",lb:"決闘",type:"battle",stake:300,msg:"決闘マス！ 賭け金アップ！"},
- {ic:"🌟",lb:"大ヒット",fx:{money:600,pop:8},msg:"大ヒット！ 600万円・人気+8"},
- {ic:"🧾",lb:"税金",fx:{money:-300},msg:"税金の支払い… -300万円"},
- {ic:"✈️",lb:"世界旅行",fx:{hp:30,pop:4,money:-150},msg:"世界旅行！ 体力+30・人気+4・-150万円"},
- {ic:"💻",lb:"副業",fx:{money:200,salary:60},msg:"副業が当たった！ 200万円＋給料+60万円"},
- {ic:"🚗",lb:"渋滞",type:"back",n:2,msg:"大渋滞！ 2マス戻る…"},
- {ic:"🃏",lb:"カード",type:"card",msg:"カードを1枚引いた！"},
- {ic:"👑",lb:"伝説",fx:{pop:12},msg:"伝説の人物になった！ 人気+12"},
- {ic:"📉",lb:"株暴落",fx:{money:-400},msg:"株が大暴落！ -400万円"},
- {ic:"🩺",lb:"健康診断",fx:{hp:50},msg:"健康優良児！ 体力+50"},
- {ic:"⚔️",lb:"最終決闘",type:"battle",stake:400,msg:"最終決闘マス！ 賭け金400万円！"},
- {ic:"🏆",lb:"ゴール",type:"goal",msg:"人生の頂点に到達！"}
+ {ic:"👑",lb:"伝説",fx:{pop:12},msg:"伝説の人物になった！ 人気+12",deco:"👑"},
+ {ic:"🌍",lb:"全員イベント",type:"allfx",fx:{money:200,pop:3},msg:"好景気！ 全員200万円・人気+3"},
+ {ic:"💰",lb:"目の数だけ",type:"dicemoney",msg:"サイコロの目の数だけお金がもらえる！"},
+ {ic:"🦹",lb:"こそ泥",type:"stealcell",n:200,msg:"相手の財布を狙った！"},
+ {ic:"⚔️",lb:"最終決闘",type:"battle",stake:400,msg:"最終決闘マス！ 賭け金400万円！",deco:"🏰"},
+ {ic:"🏆",lb:"ゴール",type:"goal",msg:"人生の頂点に到達！",deco:"🏰"}
 ];
 var CARDS = {
  steal:  {ic:"⚔️",name:"強奪",desc:"相手から300万円奪う"},
@@ -287,14 +352,14 @@ function banner(s,ic,t,x){ s.banner={ic:ic,t:t,x:x||"",seq:(s.banner?s.banner.se
 function clampHp(p){ if(p.hp>100)p.hp=100; }
 function newPlayer(name,rng){
   return {name:name,pos:0,money:100,hp:100,pop:0,salary:0,skip:false,barrier:false,
-          cards:[rndCard(rng),rndCard(rng),rndCard(rng)],finished:false};
+          cards:[rndCard(rng),rndCard(rng),rndCard(rng)],finished:false,nextBonus:0};
 }
 function newGame(names,now,rng){
   rng=rng||Math.random;
   var s={v:1,players:[newPlayer(names[0],rng),newPlayer(names[1],rng)],
     turn:0,round:1,phase:"roll",dice:0,log:[],banner:null,seq:0,
     endsAt:now+GAME_MS,turnEndsAt:now+TURN_MS,battle:null,duelsDone:[],
-    winner:null,reason:"",cardUsed:false,turnKey:"",lastRollBy:null};
+    winner:null,reason:"",cardUsed:false,turnKey:"",lastRollBy:null,choice:null,rollSeq:0};
   banner(s,"🏁","人生スタート！","サイコロを振って進もう。決闘で奪い合え！");
   slog(s,"🏁 "+names[0]+" と "+names[1]+" の人生が始まった！");
   s.turnKey="1-0";
@@ -302,7 +367,7 @@ function newGame(names,now,rng){
 }
 function endGame(s,reason){
   if(s.phase==="over")return;
-  s.phase="over";s.reason=reason;s.battle=null;
+  s.phase="over";s.reason=reason;s.battle=null;s.choice=null;
   var a=score(s.players[0]),b=score(s.players[1]);
   s.winner = a===b ? -1 : (a>b?0:1);
   var why = reason==="goal" ? "ゴール到達！" : reason==="round" ? "12ラウンド終了！" : "6分経過！";
@@ -408,10 +473,11 @@ function applyRoll(s,p,now,rng){
   if(s.phase!=="roll"||s.turn!==p)return {ok:false};
   var pl=s.players[p], op=s.players[1-p];
   var d=1+Math.floor(rng()*6);
-  s.dice=d; s.lastRollBy=p; s.seq++;
+  var bonus=pl.nextBonus||0; pl.nextBonus=0;
+  s.dice=d; s.lastRollBy=p; s.seq++; s.rollSeq++;
   var from=pl.pos;
-  pl.pos=Math.min(GOAL,pl.pos+d);
-  slog(s,"🎲 "+pl.name+" は "+d+" を出して "+from+"→"+pl.pos+"マスへ");
+  pl.pos=Math.min(GOAL,pl.pos+d+bonus);
+  slog(s,"🎲 "+pl.name+" は "+d+(bonus?"+"+bonus+"(占い)":"")+" を出して "+from+"→"+pl.pos+"マスへ");
   if(pl.pos>=GOAL){
     pl.finished=true; pl.money+=500;
     banner(s,"🏆",pl.name+" ゴール！","人生の頂点に到達！ ボーナス500万円！");
@@ -423,34 +489,111 @@ function applyRoll(s,p,now,rng){
     startBattle(s,p,pl.pos===34?"最終決闘":"決闘マス",cell.stake||200,null,now);
     return {ok:true,dice:d};
   }
-  if(cell.type==="card"){
-    if(pl.cards.length>=5){ pl.money+=100; banner(s,"🃏",pl.name+"："+cell.lb,"手札がいっぱいなので100万円に換えた！"); }
-    else { var c=rndCard(rng); pl.cards.push(c);
-      banner(s,"🃏",pl.name+"："+cell.lb,"「"+CARDS[c].name+"」カードを引いた！"); }
-    slog(s,"🃏 "+pl.name+" はカードを引いた");
-  }else if(cell.type==="chance"){
-    var o=CHANCE[Math.floor(rng()*CHANCE.length)];
-    applyFx(pl,o);
-    banner(s,"🎰",pl.name+"：投資",o.msg);
-    slog(s,"🎰 "+pl.name+"："+o.msg);
-  }else if(cell.type==="back"){
-    pl.pos=Math.max(0,pl.pos-cell.n);
-    banner(s,cell.ic,pl.name+"："+cell.lb,cell.msg);
-    slog(s,cell.ic+" "+pl.name+"："+cell.msg);
-  }else if(cell.fx){
-    applyFx(pl,cell.fx);
-    banner(s,cell.ic,pl.name+"："+cell.lb,cell.msg);
-    slog(s,cell.ic+" "+pl.name+"："+cell.msg);
-  }else{
-    banner(s,cell.ic,pl.name+"："+cell.lb,cell.msg||"");
-  }
-  if(hospital(s,p)){ nextTurn(s,now,rng); return {ok:true,dice:d}; }
-  if(pl.pos===op.pos&&pl.pos>0){
-    startBattle(s,p,"すれ違い決闘",200,null,now);
+  if(cell.type==="choice"){
+    s.phase="choice";
+    s.choice={player:p,endsAt:now+15000,title:cell.title||cell.lb,icon:cell.ic,
+              options:cell.options};
+    banner(s,cell.ic,pl.name+"："+(cell.title||cell.lb),"どちらを選ぶ？");
+    slog(s,cell.ic+" "+pl.name+" は「"+(cell.title||cell.lb)+"」で選択中…");
     return {ok:true,dice:d};
   }
-  nextTurn(s,now,rng);
+  resolveCell(s,p,cell,d,now,rng);
+  if(s.phase==="over")return {ok:true,dice:d};
+  if(cell.type==="extra"){
+    s.turnEndsAt=now+TURN_MS;
+    return {ok:true,dice:d};
+  }
+  finishLanding(s,p,now,rng);
   return {ok:true,dice:d};
+}
+function finishLanding(s,p,now,rng){
+  var pl=s.players[p], op=s.players[1-p];
+  if(hospital(s,p)){ nextTurn(s,now,rng); return; }
+  if(pl.pos===op.pos&&pl.pos>0&&pl.pos<GOAL){
+    startBattle(s,p,"すれ違い決闘",200,null,now); return;
+  }
+  nextTurn(s,now,rng);
+}
+function drawCardTo(s,pl,rng){
+  if(pl.cards.length>=5){ pl.money+=100; return "手札がいっぱいなので100万円に換えた！"; }
+  var c=rndCard(rng); pl.cards.push(c);
+  return "「"+CARDS[c].name+"」カードを引いた！";
+}
+function resolveCell(s,p,cell,dice,now,rng){
+  var pl=s.players[p], op=s.players[1-p], msg=cell.msg||"";
+  switch(cell.type){
+    case "card": msg=drawCardTo(s,pl,rng); break;
+    case "chance": {
+      var o=CHANCE[Math.floor(rng()*CHANCE.length)];
+      applyFx(pl,o); msg=o.msg; break; }
+    case "back": pl.pos=Math.max(0,pl.pos-cell.n); break;
+    case "warp": pl.pos=Math.max(0,Math.min(GOAL-1,pl.pos+cell.delta)); break;
+    case "extra": break;
+    case "healfull": pl.hp=100; break;
+    case "skipnext": pl.skip=true; break;
+    case "swappos": { var t=pl.pos; pl.pos=op.pos; op.pos=t; break; }
+    case "lottery": {
+      var r=rng();
+      if(r<0.15){ pl.money+=1000; msg="宝くじ大当たり！！ 1000万円！"; }
+      else if(r<0.5){ pl.money+=200; msg="宝くじが当たった！ 200万円"; }
+      else { pl.money-=100; msg="宝くじは外れた… -100万円"; }
+      break; }
+    case "salaryday": {
+      var g=pl.salary*3+100; pl.money+=g;
+      msg="給料日！ "+g+"万円もらった！"; break; }
+    case "tax": {
+      var tax=Math.max(100,Math.floor(Math.max(0,pl.money)*0.1));
+      pl.money-=tax; msg="税金 "+tax+"万円を払った…"; break; }
+    case "dicemoney": {
+      var dm=dice*100; pl.money+=dm;
+      msg="出た目"+dice+"×100万円＝"+dm+"万円ゲット！"; break; }
+    case "stealcell": {
+      if(op.barrier){ op.barrier=false; msg=op.name+" のバリアで防がれた！"; }
+      else { pl.money+=cell.n; op.money-=cell.n;
+        msg=op.name+" から"+cell.n+"万円を盗んだ！"; }
+      break; }
+    case "allfx": applyFx(pl,cell.fx); applyFx(op,cell.fx); break;
+    case "bonusdice": pl.nextBonus=cell.n; break;
+    default: if(cell.fx)applyFx(pl,cell.fx);
+  }
+  clampHp(pl); clampHp(op);
+  banner(s,cell.ic,pl.name+"："+cell.lb,msg);
+  slog(s,cell.ic+" "+pl.name+"："+msg);
+}
+function applyEventChoice(s,p,idx,now,rng){
+  rng=rng||Math.random;
+  if(s.phase!=="choice"||!s.choice||s.choice.player!==p)return {ok:false};
+  var opt=s.choice.options[idx];
+  if(!opt)return {ok:false};
+  var pl=s.players[p], title=s.choice.title, icon=s.choice.icon;
+  s.choice=null; s.phase="roll"; s.seq++;
+  var msg=opt.msg||"";
+  if(opt.gamble){
+    if(rng()<opt.gamble.p){ applyFx(pl,opt.gamble.win); msg=opt.gamble.winMsg; }
+    else { applyFx(pl,opt.gamble.lose); msg=opt.gamble.loseMsg; }
+  }
+  if(opt.fx)applyFx(pl,opt.fx);
+  if(opt.card)msg=drawCardTo(s,pl,rng);
+  clampHp(pl);
+  banner(s,icon,pl.name+"："+title,msg);
+  slog(s,icon+" "+pl.name+" は「"+opt.label+"」を選んだ。"+msg);
+  finishLanding(s,p,now,rng);
+  return {ok:true};
+}
+function cpuEventChoiceIndex(s,rng){
+  rng=rng||Math.random;
+  if(!s.choice)return 0;
+  var best=0,bestVal=-1e18;
+  s.choice.options.forEach(function(o,i){
+    var v=0;
+    function fxVal(fx){ if(!fx)return 0;
+      return (fx.money||0)+(fx.pop||0)*30+(fx.hp||0)*3+(fx.salary||0)*4; }
+    if(o.gamble)v=o.gamble.p*fxVal(o.gamble.win)+(1-o.gamble.p)*fxVal(o.gamble.lose);
+    v+=fxVal(o.fx); if(o.card)v+=180;
+    v+=rng()*40;
+    if(v>bestVal){bestVal=v;best=i;}
+  });
+  return best;
 }
 function applyCard(s,p,idx,now,rng){
   rng=rng||Math.random;
@@ -505,6 +648,11 @@ function checkTimeouts(s,now,rng){
     slog(s,"⏰ 決闘の制限時間！ 出していない方は自動で出した");
     resolveBattle(s,now,rng); return true;
   }
+  if(s.phase==="choice"&&s.choice&&now>=s.choice.endsAt){
+    slog(s,"⏰ 選択の制限時間！ 自動で選んだ");
+    applyEventChoice(s,s.choice.player,Math.floor(rng()*s.choice.options.length),now,rng);
+    return true;
+  }
   if(s.phase==="roll"&&now>=s.turnEndsAt){
     slog(s,"⏰ "+s.players[s.turn].name+" の制限時間！ 自動でサイコロを振る");
     applyRoll(s,s.turn,now,rng); return true;
@@ -541,10 +689,10 @@ var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 var mode=null;            // 'host' | 'guest' | 'cpu'
 var myIndex=0, state=null, myName="あなた";
-var client=null, roomCode="", myId="u"+Math.random().toString(36).slice(2,9);
+var clients=[], roomCode="", myId="u"+Math.random().toString(36).slice(2,9);
 var guestId=null, guestName="", started=false;
 var lastSeen=0, pingTimer=null, tickTimer=null, cpuBusy=false, pending=false;
-var lastBannerSeq=0, lastDiceSeq=0, myBattlePick=null, resultShown=false;
+var lastBannerSeq=0, lastDiceSeq=0, lastRollSeq=0, myBattlePick=null, resultShown=false;
 var DICE_FACES=["🎲","⚀","⚁","⚂","⚃","⚄","⚅"];
 var CELL_COLORS=["#ffe9a8","#ffd6e8","#d8f3c5","#ffd6e8","#cfd8ff","#e6d4ff","#c5ecff","#ffe3c2","#d8f3c5","#ffb3c2","#c5ecff","#e8e8e8","#ffd6e8","#e6d4ff","#fff3a8","#b8f0e8","#ffb3c2","#ffd9a8","#e8e8e8","#fff3a8","#ffd6e8","#e6d4ff","#d8f3c5","#cfd8ff","#ffb3c2","#fff3a8","#e8e8e8","#b8f0e8","#c5ecff","#ffe3c2","#e6d4ff","#ffe9a8","#cfd8ff","#d8f3c5","#ffb3c2","#ffd54d"];
 
@@ -564,36 +712,154 @@ function beep(freq,dur){
 function buzz(ms){ if(navigator.vibrate)navigator.vibrate(ms); }
 
 /* ---------- board ---------- */
+var displayedPos=[0,0], hopTimer=null, prevSeq=0, trailCells=[];
+function cellRC(pos){
+  var row=Math.floor(pos/6), col=row%2===0?pos%6:5-(pos%6);
+  return {row:row,col:col};
+}
 function buildBoard(){
+  displayedPos=[0,0]; clearTrail();
   var b=$("ui-board"); b.innerHTML="";
   for(var row=0;row<6;row++){
     for(var col=0;col<6;col++){
       var idx=row%2===0?row*6+col:row*6+(5-col);
       var cell=BOARD[idx],d=document.createElement("div");
       d.className="cell"+(cell.type==="battle"?" battle":"")+(cell.type==="goal"?" goal":"");
+      d.dataset.idx=idx;
       d.style.background=CELL_COLORS[idx];
-      d.innerHTML='<span class="no">'+idx+'</span><span>'+cell.ic+'</span><span class="lb">'+esc(cell.lb)+'</span>';
+      d.innerHTML='<span class="no">'+idx+'</span>'
+        +(cell.deco?'<span class="deco">'+cell.deco+'</span>':'')
+        +'<span class="ic3d">'+cell.ic+'</span><span class="lb">'+esc(cell.lb)+'</span>';
       b.appendChild(d);
     }
   }
+  [0,1].forEach(function(i){
+    var t=$("tok"+i);
+    t.innerHTML='<span class="base"></span><span class="pawn" style="background:'
+      +(i===0?"#ff5e8a":"#2ea6ff")+'">'+(i===0?"🐱":"🐶")+'</span>';
+    b.appendChild(t);
+  });
+  sizeBoardBox(); placeTokens(true);
 }
-function tokenPos(pos,who){
-  var row=Math.floor(pos/6), col=row%2===0?pos%6:5-(pos%6);
-  var box=document.querySelector(".boardbox"), board=$("ui-board");
-  var bw=board.clientWidth,bh=board.clientHeight;
-  var x=8+(col+0.5)/6*bw+(who===0?-13:13);
-  var y=8+(row+0.5)/6*bh+(who===0?-6:10);
-  return {x:x,y:y};
+function sizeBoardBox(){
+  var box=$("ui-boardbox"), board=$("ui-board");
+  if(!board||!board.offsetHeight)return;
+  var flat=box.classList.contains("flat");
+  box.style.height=(flat?board.offsetHeight+30:board.offsetHeight*0.72+40)+"px";
 }
-function placeTokens(){
+function placeTokens(snap){
   if(!state)return;
   [0,1].forEach(function(i){
-    var t=$("tok"+i),p=tokenPos(state.players[i].pos,i);
-    t.style.left=p.x+"px";t.style.top=p.y+"px";
-    t.textContent=i===0?"🐱":"🐶";
+    var rc=cellRC(displayedPos[i]), t=$("tok"+i);
+    t.style.left=((rc.col+0.5)/6*100+(i===0?-2.2:2.2))+"%";
+    t.style.top=((rc.row+0.5)/6*100)+"%";
+    t.style.zIndex=10+rc.row;
   });
 }
-window.addEventListener("resize",placeTokens);
+function markTrail(pos){
+  var el=document.querySelector('.cell[data-idx="'+pos+'"]');
+  if(el){ el.classList.add("trail"); trailCells.push(el); }
+}
+function clearTrail(){
+  trailCells.forEach(function(el){el.classList.remove("trail");});
+  trailCells=[];
+}
+function animateHops(){
+  if(hopTimer||!state)return;
+  var need=[0,1].some(function(i){
+    var diff=state.players[i].pos-displayedPos[i];
+    if(Math.abs(diff)>9){ displayedPos[i]=state.players[i].pos; return false; }
+    return diff!==0;
+  });
+  placeTokens();
+  if(!need)return;
+  hopTimer=setInterval(function(){
+    if(!state){clearInterval(hopTimer);hopTimer=null;return;}
+    var moving=false;
+    [0,1].forEach(function(i){
+      var diff=state.players[i].pos-displayedPos[i];
+      if(diff!==0){
+        moving=true;
+        displayedPos[i]+=diff>0?1:-1;
+        markTrail(displayedPos[i]);
+        var t=$("tok"+i);
+        t.classList.remove("hopping"); void t.offsetWidth; t.classList.add("hopping");
+        beep(520+displayedPos[i]*12,0.07);
+      }
+    });
+    placeTokens();
+    if(!moving){ clearInterval(hopTimer); hopTimer=null; }
+  },270);
+}
+window.addEventListener("resize",function(){sizeBoardBox();placeTokens();});
+
+/* ---------- 3D dice cube ---------- */
+var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+var FACE_TF={1:"translateZ(28px)",6:"rotateY(180deg) translateZ(28px)",
+  3:"rotateY(90deg) translateZ(28px)",4:"rotateY(-90deg) translateZ(28px)",
+  2:"rotateX(90deg) translateZ(28px)",5:"rotateX(-90deg) translateZ(28px)"};
+var FACE_ROT={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};
+function buildCube(){
+  var cube=$("ui-cube"); cube.innerHTML="";
+  [1,6,3,4,2,5].forEach(function(v){
+    var f=document.createElement("div"); f.className="face";
+    f.style.transform=FACE_TF[v];
+    for(var i=0;i<9;i++){
+      var p=document.createElement("span");
+      if(PIPS[v].indexOf(i)>=0)p.className="pip"+(v===1?" red":"");
+      f.appendChild(p);
+    }
+    cube.appendChild(f);
+  });
+}
+function rattle(){
+  try{
+    var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    [0,130,270,440,640,800].forEach(function(delay,i){
+      var t=ctx.currentTime+delay/1000;
+      var len=ctx.sampleRate*0.045, buf=ctx.createBuffer(1,len,ctx.sampleRate);
+      var data=buf.getChannelData(0);
+      for(var j=0;j<len;j++)data[j]=(Math.random()*2-1)*(1-j/len);
+      var src=ctx.createBufferSource(); src.buffer=buf;
+      var f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1800+i*250;
+      var g=ctx.createGain(); g.gain.value=0.16;
+      src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t);
+    });
+  }catch(e){}
+}
+var cubeRolling=false;
+function rollCube(value){
+  var cube=$("ui-cube"), rot=FACE_ROT[value]||[0,0];
+  var fx=rot[0]-14, fy=rot[1]+18;
+  var final="rotateX("+fx+"deg) rotateY("+fy+"deg)";
+  if(!cube.animate){ cube.style.transform=final; return; }
+  cubeRolling=true; rattle(); buzz([30,40,30]);
+  var spinX=720+Math.floor(Math.random()*2)*360, spinY=720+Math.floor(Math.random()*2)*360;
+  var anim=cube.animate([
+    {transform:"translate(0,0) rotateX(0deg) rotateY(0deg)"},
+    {transform:"translate(-16px,-30px) rotateX("+(spinX*0.3)+"deg) rotateY("+(spinY*0.22)+"deg)",offset:0.22},
+    {transform:"translate(14px,2px) rotateX("+(spinX*0.55)+"deg) rotateY("+(spinY*0.5)+"deg)",offset:0.45},
+    {transform:"translate(-8px,-18px) rotateX("+(spinX*0.78)+"deg) rotateY("+(spinY*0.76)+"deg)",offset:0.68},
+    {transform:"translate(5px,0) rotateX("+(spinX+fx-18)+"deg) rotateY("+(spinY+fy+14)+"deg)",offset:0.86},
+    {transform:"translate(0,-5px) rotateX("+(spinX+fx+7)+"deg) rotateY("+(spinY+fy-5)+"deg)",offset:0.94},
+    {transform:"translate(0,0) rotateX("+(spinX+fx)+"deg) rotateY("+(spinY+fy)+"deg)"}
+  ],{duration:980,easing:"cubic-bezier(.2,.7,.3,1)"});
+  anim.onfinish=function(){ cube.style.transform=final; cubeRolling=false; beep(740,0.1); };
+}
+function confetti(){
+  var box=$("ui-confetti"), colors=["#ffd54d","#ff7eb6","#7ee0ff","#8affc1","#ffb84d"];
+  for(var i=0;i<70;i++){
+    var d=document.createElement("div"); d.className="confetti";
+    d.style.left=Math.random()*100+"%";
+    d.style.background=colors[i%colors.length];
+    box.appendChild(d);
+    d.animate([
+      {transform:"translateY(0) rotate(0deg)",opacity:1},
+      {transform:"translateY(105vh) translateX("+(Math.random()*120-60)+"px) rotate("+(540+Math.random()*540)+"deg)",opacity:0.9}
+    ],{duration:2400+Math.random()*1600,delay:Math.random()*500,easing:"cubic-bezier(.2,.6,.4,1)"})
+    .onfinish=(function(el){return function(){el.remove();};})(d);
+  }
+}
 
 /* ---------- render ---------- */
 function fmtTime(ms){
@@ -603,6 +869,8 @@ function fmtTime(ms){
 function render(){
   if(!state)return;
   var now=Date.now();
+  if(state.seq<prevSeq){ displayedPos=[state.players[0].pos,state.players[1].pos]; clearTrail(); }
+  prevSeq=state.seq;
   $("ui-timer").textContent=fmtTime(state.endsAt-now);
   $("ui-timer").classList.toggle("low",state.endsAt-now<60000&&state.phase!=="over");
   $("ui-round").textContent="ラウンド "+Math.min(state.round,MAX_ROUND)+" / "+MAX_ROUND;
@@ -620,7 +888,7 @@ function render(){
       +(p.salary?"　💼給料"+p.salary:"")+'<br>🃏手札'+p.cards.length+'枚</div></div>';
   });
   $("ui-players").innerHTML=ph;
-  placeTokens();
+  animateHops();
 
   if(state.banner&&state.banner.seq!==lastBannerSeq){
     lastBannerSeq=state.banner.seq;
@@ -630,20 +898,32 @@ function render(){
     var bn=$("ui-banner"); bn.classList.remove("pop"); void bn.offsetWidth; bn.classList.add("pop");
     if(state.banner.ic==="⚔️")beep(220,0.25);
   }
-  if(state.seq!==lastDiceSeq){
-    lastDiceSeq=state.seq;
-    if(state.dice>0){
-      var dEl=$("ui-dice"); dEl.classList.remove("shake"); void dEl.offsetWidth; dEl.classList.add("shake");
-      var faces=[1,2,3,4,5,6],k=0;
-      var iv=setInterval(function(){ dEl.textContent=DICE_FACES[faces[k++%6]];
-        if(k>6){clearInterval(iv);dEl.textContent=DICE_FACES[state.dice];} },70);
-      beep(520,0.12);
-    }
+  if(state.rollSeq!==lastRollSeq){
+    lastRollSeq=state.rollSeq;
+    clearTrail();
+    if(state.dice>0)rollCube(state.dice);
   }
 
   var inBattle=state.phase==="battle";
+  var inChoice=state.phase==="choice";
   $("ui-battle").classList.toggle("hidden",!inBattle);
-  $("ui-action").classList.toggle("hidden",inBattle||state.phase==="over");
+  $("ui-choice").classList.toggle("hidden",!inChoice);
+  $("ui-action").classList.toggle("hidden",inBattle||inChoice||state.phase==="over");
+  if(inChoice&&state.choice){
+    var ch2=state.choice, mine2=ch2.player===myIndex;
+    $("choice-title").textContent=ch2.icon+" "+ch2.title;
+    $("choice-desc").textContent=mine2
+      ? "どちらを選ぶ？（残り"+Math.max(0,Math.ceil((ch2.endsAt-now)/1000))+"秒）"
+      : state.players[ch2.player].name+" が選んでいます…";
+    var cb=$("choice-btns"); cb.innerHTML="";
+    ch2.options.forEach(function(o,i){
+      var btn=document.createElement("button");
+      btn.innerHTML=esc(o.label)+"<small>"+esc(o.desc||"")+"</small>";
+      btn.disabled=!mine2||pending;
+      btn.addEventListener("click",function(){doEventChoice(i);});
+      cb.appendChild(btn);
+    });
+  }
   if(inBattle&&state.battle){
     var b=state.battle;
     $("battle-title").textContent="⚔️ "+b.reason+"！";
@@ -667,6 +947,8 @@ function render(){
 
   var remain=state.phase==="battle"&&state.battle
     ? (state.battle.endsAt-now)/BATTLE_MS
+    : state.phase==="choice"&&state.choice
+    ? (state.choice.endsAt-now)/15000
     : (state.turnEndsAt-now)/TURN_MS;
   $("ui-turnbar").style.width=Math.max(0,Math.min(100,remain*100))+"%";
 
@@ -702,6 +984,7 @@ function showResult(){
   $("btn-rematch").textContent = mode==="guest" ? "🔁 再戦を申し込む" : "🔁 もう一度対戦する";
   $("ui-result").classList.remove("hidden");
   beep(w===myIndex?880:330,0.4); buzz(w===myIndex?[80,60,160]:200);
+  if(w===myIndex)confetti();
 }
 
 /* ---------- actions ---------- */
@@ -731,8 +1014,23 @@ function doChoice(choice){
   applyBattleChoice(state,myIndex,choice,Date.now());
   afterHostChange();
 }
+function doEventChoice(idx){
+  if(!state||state.phase!=="choice"||pending)return;
+  beep(600,0.12);
+  if(mode==="guest"){ setPending(); render(); send({t:"act",from:myId,kind:"event",idx:idx}); return; }
+  applyEventChoice(state,myIndex,idx,Date.now());
+  afterHostChange();
+}
 function scheduleCpu(){
   if(mode!=="cpu"||!state||state.phase==="over"||cpuBusy)return;
+  if(state.phase==="choice"&&state.choice&&state.choice.player===1){
+    cpuBusy=true;
+    setTimeout(function(){ cpuBusy=false;
+      if(mode==="cpu"&&state&&state.phase==="choice"){
+        applyEventChoice(state,1,cpuEventChoiceIndex(state),Date.now()); afterHostChange(); }
+    },1100);
+    return;
+  }
   if(state.phase==="battle"&&state.battle&&!state.battle.chosen[1]){
     cpuBusy=true;
     setTimeout(function(){ cpuBusy=false;
@@ -757,38 +1055,51 @@ function scheduleCpu(){
 
 /* ---------- online (MQTT) ---------- */
 function topic(){ return "shimazu/battle-jinsei/v1/"+roomCode; }
-function send(obj){ if(client&&client.connected)client.publish(topic(),JSON.stringify(obj)); }
+var msgCounter=0, seenMsg={};
+function send(obj){
+  if(!obj.mid)obj.mid=myId+"-"+(++msgCounter)+"-"+Math.random().toString(36).slice(2,7);
+  var payload=JSON.stringify(obj);
+  clients.forEach(function(c){ if(c.connected)c.publish(topic(),payload); });
+}
 function broadcastState(){
   if(mode!=="host"||!state)return;
   send({t:"state",from:myId,to:guestId,state:publicState(state,1)});
 }
+/* 全ての接続先に同時につなぎ、届いた方を使う（重複はmidで除去）。
+   片方のネットワークで一部の接続先が塞がれていても対戦できる。 */
 function connectMqtt(code,onReady,onFail){
-  var brokers=["wss://mqtt.eclipseprojects.io:443/mqtt","wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
-  var bi=0,done=false;
-  (function tryNext(){
-    if(bi>=brokers.length){ if(!done)onFail(); return; }
-    var url=brokers[bi++];
+  var brokers=["wss://mqtt.eclipseprojects.io:443/mqtt",
+               "wss://broker.emqx.io:8084/mqtt",
+               "wss://broker.hivemq.com:8884/mqtt",
+               "wss://test.mosquitto.org:8081/mqtt"];
+  var ready=false;
+  var failTimer=setTimeout(function(){ if(!ready)onFail(); },10000);
+  brokers.forEach(function(url){
     var c;
     try{ c=mqtt.connect(url,{clientId:"bj-"+myId+"-"+Math.random().toString(36).slice(2,6),
-      connectTimeout:7000,reconnectPeriod:2500}); }
-    catch(e){ tryNext(); return; }
-    var timer=setTimeout(function(){ if(!done){ try{c.end(true);}catch(e){} tryNext(); } },8000);
+      connectTimeout:8000,reconnectPeriod:3000}); }
+    catch(e){ return; }
+    clients.push(c);
     c.on("connect",function(){
-      clearTimeout(timer);
-      if(done)return; done=true; client=c;
-      c.subscribe(topic(),function(){ onReady(); });
+      c.subscribe(topic(),function(){
+        if(!ready){ ready=true; clearTimeout(failTimer); onReady(); }
+        if(mode==="guest"&&!started)send({t:"join",from:myId,name:myName});
+        if(mode==="host"&&started)broadcastState();
+      });
     });
     c.on("message",function(tp,payload){
       var m; try{ m=JSON.parse(payload.toString()); }catch(e){ return; }
       if(m.from===myId)return;
+      if(m.mid){
+        if(seenMsg[m.mid])return;
+        seenMsg[m.mid]=Date.now();
+        var keys=Object.keys(seenMsg);
+        if(keys.length>300)keys.slice(0,150).forEach(function(k){delete seenMsg[k];});
+      }
       handleMessage(m);
     });
-    c.on("error",function(){ if(!done){clearTimeout(timer);try{c.end(true);}catch(e){}tryNext();} });
-    c.on("reconnect",function(){ setTimeout(function(){
-      if(mode==="guest"&&!started)send({t:"join",from:myId,name:myName});
-      if(mode==="host"&&started)broadcastState();
-    },600); });
-  })();
+    c.on("error",function(){});
+  });
 }
 function handleMessage(m){
   lastSeen=Date.now();
@@ -799,7 +1110,7 @@ function handleMessage(m){
       if(!started){
         guestId=m.from; guestName=(m.name||"相手").slice(0,8); started=true;
         state=newGame([myName,guestName],Date.now());
-        resultShown=false; lastBannerSeq=0; lastDiceSeq=0;
+        resultShown=false; lastBannerSeq=0; lastDiceSeq=0; lastRollSeq=0; prevSeq=0;
         show("scr-game"); buildBoard();
         toast(guestName+" が入りました！ 対戦開始！"); buzz(120);
       }
@@ -810,9 +1121,10 @@ function handleMessage(m){
       else if(m.kind==="card"){ var r=applyCard(state,1,m.idx,Date.now());
         if(!r.ok)send({t:"notice",from:myId,to:guestId,msg:r.error}); }
       else if(m.kind==="choice")applyBattleChoice(state,1,m.choice,Date.now());
+      else if(m.kind==="event")applyEventChoice(state,1,m.idx,Date.now());
       else if(m.kind==="rematch"){
         state=newGame([myName,guestName],Date.now());
-        resultShown=false; lastBannerSeq=0; lastDiceSeq=0;
+        resultShown=false; lastBannerSeq=0; lastDiceSeq=0; lastRollSeq=0; prevSeq=0;
         $("ui-result").classList.add("hidden"); toast("再戦開始！");
       }
       afterHostChange();
@@ -841,7 +1153,8 @@ function startPing(){
 }
 function cleanupOnline(){
   clearInterval(pingTimer);
-  if(client){ try{client.end(true);}catch(e){} client=null; }
+  clients.forEach(function(c){ try{c.end(true);}catch(e){} });
+  clients=[]; seenMsg={};
   started=false; guestId=null; pending=false;
 }
 function makeCode(){
@@ -863,11 +1176,17 @@ function renderTimers(){
   $("ui-conn").textContent = mode==="cpu" ? "🤖 CPU対戦" :
     (now-lastSeen<15000 ? "🟢 接続中" : "🟡 相手の接続待ち");
   var remain=state.phase==="battle"&&state.battle
-    ? (state.battle.endsAt-now)/BATTLE_MS : (state.turnEndsAt-now)/TURN_MS;
+    ? (state.battle.endsAt-now)/BATTLE_MS
+    : state.phase==="choice"&&state.choice ? (state.choice.endsAt-now)/15000
+    : (state.turnEndsAt-now)/TURN_MS;
   $("ui-turnbar").style.width=Math.max(0,Math.min(100,remain*100))+"%";
   if(state.phase==="battle"&&state.battle){
     $("battle-desc").textContent="勝てば相手から"+state.battle.stake+"万円奪える。残り"+
       Math.max(0,Math.ceil((state.battle.endsAt-now)/1000))+"秒以内に出せ！";
+  }
+  if(state.phase==="choice"&&state.choice&&state.choice.player===myIndex){
+    $("choice-desc").textContent="どちらを選ぶ？（残り"+
+      Math.max(0,Math.ceil((state.choice.endsAt-now)/1000))+"秒）";
   }
 }
 function startTick(){
@@ -919,7 +1238,7 @@ $("btn-join").addEventListener("click",function(){
 $("btn-cpu").addEventListener("click",function(){
   myName=getName(); mode="cpu"; myIndex=0;
   state=newGame([myName,"CPU"],Date.now());
-  resultShown=false; lastBannerSeq=0; lastDiceSeq=0; started=true;
+  resultShown=false; lastBannerSeq=0; lastDiceSeq=0; lastRollSeq=0; prevSeq=0; started=true;
   show("scr-game"); buildBoard(); render();
 });
 $("btn-share").addEventListener("click",function(){
@@ -938,7 +1257,7 @@ $("btn-rematch").addEventListener("click",function(){
   if(mode==="guest"){ send({t:"act",from:myId,kind:"rematch"}); toast("再戦を申し込みました"); return; }
   var names=mode==="cpu"?[myName,"CPU"]:[myName,guestName];
   state=newGame(names,Date.now());
-  resultShown=false; lastBannerSeq=0; lastDiceSeq=0;
+  resultShown=false; lastBannerSeq=0; lastDiceSeq=0; lastRollSeq=0; prevSeq=0;
   $("ui-result").classList.add("hidden");
   afterHostChange();
 });
@@ -953,8 +1272,20 @@ $("btn-quit").addEventListener("click",function(){
   var q=new URLSearchParams(location.search).get("room");
   if(q){ $("inp-room").value=q.toUpperCase().slice(0,4);
     $("home-err").textContent="名前を入れて「入る」を押してください。"; }
+  buildCube();
+  try{
+    if(localStorage.getItem("bj-view")==="flat"){
+      $("ui-boardbox").classList.add("flat"); $("btn-view").textContent="🗺️ 平面";
+    }
+  }catch(e){}
   startTick();
 })();
+$("btn-view").addEventListener("click",function(){
+  var box=$("ui-boardbox"), flat=box.classList.toggle("flat");
+  $("btn-view").textContent=flat?"🗺️ 平面":"🧊 立体";
+  try{localStorage.setItem("bj-view",flat?"flat":"3d");}catch(e){}
+  setTimeout(sizeBoardBox,60); setTimeout(sizeBoardBox,760);
+});
 </script>
 </body>
 </html>
