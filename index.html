@@ -817,7 +817,6 @@ function broadcastState(){
   send({t:"state",from:myId,to:guestId,state:state});
 }
 function connectMqtt(onReady,onFail){
-  if(typeof mqtt==="undefined"){onFail();return;}
   var brokers=["wss://mqtt.eclipseprojects.io:443/mqtt",
                "wss://broker.emqx.io:8084/mqtt",
                "wss://broker.hivemq.com:8884/mqtt",
@@ -826,7 +825,8 @@ function connectMqtt(onReady,onFail){
   var failTimer=setTimeout(function(){if(!ready)onFail();},12000);
   function markReady(){
     if(ready)return;ready=true;clearTimeout(failTimer);onReady();
-    if(mode==="guest"&&!started)send({t:"join",from:myId,name:myName});
+    if(mode==="guest"&&!started){send({t:"join",from:myId,name:myName});startJoinRetry();}
+    if(mode==="host"&&!started){send({t:"hostwait",from:myId});startWaitHeartbeat();}
     if(mode==="host"&&started)broadcastState();
   }
   try{
@@ -840,6 +840,7 @@ function connectMqtt(onReady,onFail){
     };
     ntfyES.onerror=function(){};
   }catch(e){}
+  if(typeof mqtt==="undefined")return;
   brokers.forEach(function(url){
     var c;
     try{c=mqtt.connect(url,{clientId:"mz-"+myId+"-"+Math.random().toString(36).slice(2,6),
@@ -889,6 +890,7 @@ function handleMessage(m){
       render();broadcastState();
     }
   }else if(mode==="guest"){
+    if(m.t==="hostwait"&&!started)send({t:"join",from:myId,name:myName});
     if(m.t==="state"&&m.to===myId){
       var wasOver=state&&state.phase==="over";
       state=m.state;pendingPlot=-1;
@@ -918,7 +920,7 @@ function startPing(){
   pingTimer=setInterval(function(){send({t:"ping",from:myId});},20000);
 }
 function cleanupOnline(){
-  clearInterval(pingTimer);
+  clearInterval(pingTimer);clearInterval(joinTimer);clearInterval(waitTimer);
   clients.forEach(function(c){try{c.end(true);}catch(e){}});
   clients=[];seenMsg={};
   if(ntfyES){try{ntfyES.close();}catch(e){}ntfyES=null;}
@@ -935,7 +937,21 @@ function getName(){
 }
 
 /* ---------- tick ---------- */
-var lastBroadcast=0,lastCpu=0;
+var lastBroadcast=0,lastCpu=0,joinTimer=null,waitTimer=null;
+function startJoinRetry(){
+  clearInterval(joinTimer);
+  joinTimer=setInterval(function(){
+    if(mode==="guest"&&!started)send({t:"join",from:myId,name:myName});
+    else clearInterval(joinTimer);
+  },2500);
+}
+function startWaitHeartbeat(){
+  clearInterval(waitTimer);
+  waitTimer=setInterval(function(){
+    if(mode==="host"&&!started)send({t:"hostwait",from:myId});
+    else clearInterval(waitTimer);
+  },4000);
+}
 setInterval(function(){
   if(!state||$("scr-game").classList.contains("hidden"))return;
   var now=Date.now();
