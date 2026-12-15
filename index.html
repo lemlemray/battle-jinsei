@@ -246,7 +246,7 @@
 <script id="engine">
 "use strict";
 /* ===== まちづくりバトル engine (DOM-free) ===== */
-var COLS=6, ROWS=8, GAME_MS=360000, START_MONEY=800;
+var COLS=6, ROWS=8, GAME_MS=360000, START_MONEY=1000;
 /* terrain: . plain, F forest, H hill, R river, = road, S station, P fixed park */
 var TERRAIN=[
   "HH..F.",
@@ -259,24 +259,24 @@ var TERRAIN=[
   "..R..."
 ].join("").split("");
 var CATALOG={
-  house:    {name:"住宅",    ic:"🏠",cost:100,pop:35, jobs:0,  happy:3, inc:5,  fx:"人口+35"},
-  apartment:{name:"マンション",ic:"🏢",cost:260,pop:110,jobs:0,  happy:0, inc:15, fx:"人口+110"},
-  shop:     {name:"商店街",  ic:"🛍️",cost:200,pop:0,  jobs:35, happy:4, inc:19, fx:"仕事+35 税収◎"},
-  cafe:     {name:"カフェ",  ic:"☕",cost:150,pop:0,  jobs:16, happy:7, inc:11, fx:"幸福+7"},
+  house:    {name:"住宅",    ic:"🏠",cost:100,pop:35, jobs:0,  happy:3, inc:10,  fx:"人口+35"},
+  apartment:{name:"マンション",ic:"🏢",cost:260,pop:110,jobs:0,  happy:0, inc:20, fx:"人口+110"},
+  shop:     {name:"商店街",  ic:"🛍️",cost:200,pop:0,  jobs:35, happy:4, inc:36, fx:"仕事+35 税収◎"},
+  cafe:     {name:"カフェ",  ic:"☕",cost:150,pop:0,  jobs:16, happy:7, inc:28, fx:"幸福+7"},
   park:     {name:"公園",    ic:"🌳",cost:120,pop:0,  jobs:0,  happy:12,inc:0,  fx:"幸福+12 近所◎"},
-  school:   {name:"学校",    ic:"🏫",cost:300,pop:0,  jobs:20, happy:14,inc:2,  fx:"幸福+14"},
-  hospital: {name:"病院",    ic:"🏥",cost:350,pop:0,  jobs:30, happy:16,inc:3,  fx:"幸福+16"},
-  factory:  {name:"工場",    ic:"🏭",cost:300,pop:0,  jobs:85, happy:-4,inc:26, fx:"仕事+85 税収◎"},
-  office:   {name:"オフィス",ic:"🏙️",cost:420,pop:0,  jobs:110,happy:2, inc:32, fx:"仕事+110 税収◎"},
-  farm:     {name:"農場",    ic:"🌾",cost:130,pop:0,  jobs:20, happy:5, inc:10, fx:"仕事+20 幸福+5"}
+  school:   {name:"学校",    ic:"🏫",cost:300,pop:0,  jobs:20, happy:14,inc:4,  fx:"幸福+14"},
+  hospital: {name:"病院",    ic:"🏥",cost:350,pop:0,  jobs:30, happy:16,inc:6,  fx:"幸福+16"},
+  factory:  {name:"工場",    ic:"🏭",cost:300,pop:0,  jobs:85, happy:-4,inc:48, fx:"仕事+85 税収◎"},
+  office:   {name:"オフィス",ic:"🏙️",cost:420,pop:0,  jobs:110,happy:2, inc:60, fx:"仕事+110 税収◎"},
+  farm:     {name:"農場",    ic:"🌾",cost:130,pop:0,  jobs:20, happy:5, inc:18, fx:"仕事+20 幸福+5"}
 };
 var MENU=["house","apartment","shop","cafe","park","school","hospital","factory","office","farm"];
 var MISSIONS=[
-  {id:"pop200", text:"人口200人", bonus:150, test:function(st){return st.pop>=200;}},
-  {id:"happy70",text:"幸福度70", bonus:150, test:function(st){return st.happy>=70;}},
-  {id:"bld8",   text:"建物8棟",  bonus:200, test:function(st){return st.buildings>=8;}},
-  {id:"inc80", text:"税収80万/分",bonus:200,test:function(st){return st.income>=80;}},
-  {id:"jobs150",text:"仕事150",  bonus:150, test:function(st){return st.jobs>=150;}}
+  {id:"pop200", text:"人口200人", bonus:250, test:function(st){return st.pop>=200;}},
+  {id:"happy70",text:"幸福度70", bonus:250, test:function(st){return st.happy>=70;}},
+  {id:"bld8",   text:"建物8棟",  bonus:300, test:function(st){return st.buildings>=8;}},
+  {id:"inc150", text:"税収150万/分",bonus:300,test:function(st){return st.income>=150;}},
+  {id:"jobs150",text:"仕事150",  bonus:250, test:function(st){return st.jobs>=150;}}
 ];
 function idx(r,c){return r*COLS+c;}
 function rc(i){return{r:Math.floor(i/COLS),c:i%COLS};}
@@ -361,7 +361,7 @@ function applyBuild(state,p,i,type,now){
   var cost=plotCost(state,i,type);
   if(state.players[p].money<cost)return{ok:false,error:"お金が足りません（"+cost+"万円必要）"};
   state.players[p].money-=cost;
-  state.plots[i]={owner:p,type:type,level:0,readyAt:now+7000}; /* under construction */
+  state.plots[i]={owner:p,type:type,level:0,readyAt:now+4000}; /* under construction */
   state.seq++;
   logMsg(state,CATALOG[type].ic+" "+state.players[p].name+"が"+CATALOG[type].name+"を建てた");
   return{ok:true};
@@ -388,15 +388,15 @@ function applyDemolish(state,p,i,now){
 }
 var EVENTS=[
   {id:"festival",text:"🎆 お祭り開催！ 幸福度アップの資金が配られた",apply:function(s){
-    s.players.forEach(function(pl){pl.money+=80;});}},
+    s.players.forEach(function(pl){pl.money+=150;});}},
   {id:"boom",text:"📈 景気が良い！ 45秒間、税収1.6倍",apply:function(s,now){
     s.event={mult:1.6,until:now+45000,text:"景気上昇中 税収1.6倍"};}},
   {id:"grant",text:"🏛️ 国からまちづくり交付金！ 両市長に150万円",apply:function(s){
-    s.players.forEach(function(pl){pl.money+=150;});}},
+    s.players.forEach(function(pl){pl.money+=250;});}},
   {id:"typhoon",text:"🌀 台風接近！ 修繕費がかかった",apply:function(s){
     s.players.forEach(function(pl){pl.money=Math.max(0,pl.money-60);});}},
   {id:"influx",text:"🚃 移住ブーム！ 幸福な街に人が集まる",apply:function(s){
-    [0,1].forEach(function(p){if(stats(s,p).happy>=60)s.players[p].money+=120;});}}
+    [0,1].forEach(function(p){if(stats(s,p).happy>=60)s.players[p].money+=200;});}}
 ];
 function tickGame(state,now,rng){
   rng=rng||Math.random;
@@ -454,6 +454,10 @@ function cpuAct(state,now,rng){
   else want=["apartment","shop","office","house","cafe","factory","park"];
   var type=null;
   for(var t=0;t<want.length;t++){if(money>=CATALOG[want[t]].cost+10){type=want[t];break;}}
+  if(!type){
+    var cheap=["house","cafe","farm","park","shop"];
+    for(var t2=0;t2<cheap.length;t2++){if(money>=CATALOG[cheap[t2]].cost+10){type=cheap[t2];break;}}
+  }
   if(!type)return false;
   var best=-1,bestScore=-1e9;
   for(var i=0;i<COLS*ROWS;i++){
@@ -958,7 +962,7 @@ setInterval(function(){
   if(mode==="host"||mode==="cpu"){
     var beforeSeq=state.seq;
     tickGame(state,now);
-    if(mode==="cpu"&&state.phase==="play"&&now-lastCpu>4200){
+    if(mode==="cpu"&&state.phase==="play"&&now-lastCpu>3400){
       lastCpu=now;
       if(Math.random()>0.18)cpuAct(state,now);
     }
